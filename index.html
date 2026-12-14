@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://gc.zgo.at; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://alizarosansky.goatcounter.com; font-src 'self' data:; connect-src 'self' https://alizarosansky.goatcounter.com;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://gc.zgo.at; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://alizarosansky.goatcounter.com; font-src 'self' data:; connect-src https://alizarosansky.goatcounter.com;">
   <title>SpellSpark — Fun Kids Spelling Games</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="styles.css">
@@ -275,13 +275,8 @@
             </div>
 
             <div class="form-group">
-              <label for="weekTitleInput">Lesson Title / Theme</label>
-              <input id="weekTitleInput" type="text" class="text-input" maxlength="60" placeholder="e.g., Lesson 4: Weather &amp; Seasons">
-            </div>
-
-            <div class="form-group">
-              <label for="lessonIdInput">Short Lesson ID (used in the parent URL, e.g., <code>lesson-4</code>)</label>
-              <input id="lessonIdInput" type="text" class="text-input" maxlength="32" placeholder="e.g., lesson-4">
+              <label for="weekTitleInput">Week Title / Theme</label>
+              <input id="weekTitleInput" type="text" class="text-input" maxlength="60" placeholder="e.g., Week 5: Weather &amp; Seasons">
             </div>
 
             <div class="upload-tabs" role="tablist" aria-label="Word upload methods">
@@ -324,19 +319,19 @@
 
             <!-- Tab: Starter Packs -->
             <div id="tab-presets" class="tab-panel hidden">
-              <p class="input-help">Pick a saved lesson (these already have super-short <code>#lesson=...</code> links!):</p>
-              <div id="savedLessonsGrid" class="preset-grid">
-                <button class="preset-btn" data-preset="lesson-1" type="button">
-                  <strong>🌱 Lesson 1: Everyday Words (Grades 1–2)</strong>
-                  <span>Short link: #lesson=lesson-1</span>
+              <p class="input-help">Load a ready-to-play grade-level word pack in one click:</p>
+              <div class="preset-grid">
+                <button class="preset-btn" data-preset="grade1" type="button">
+                  <strong>🌱 Grades 1–2</strong>
+                  <span>Short, friendly everyday words (10 words)</span>
                 </button>
-                <button class="preset-btn" data-preset="lesson-2" type="button">
-                  <strong>🚀 Lesson 2: Space &amp; Adventure (Grades 3–4)</strong>
-                  <span>Short link: #lesson=lesson-2</span>
+                <button class="preset-btn" data-preset="grade3" type="button">
+                  <strong>🚀 Grades 3–4</strong>
+                  <span>Space &amp; adventure vocabulary (10 words)</span>
                 </button>
-                <button class="preset-btn" data-preset="lesson-3" type="button">
-                  <strong>🔬 Lesson 3: Science &amp; Discovery (Grades 5–6)</strong>
-                  <span>Short link: #lesson=lesson-3</span>
+                <button class="preset-btn" data-preset="grade5" type="button">
+                  <strong>🔬 Grades 5–6</strong>
+                  <span>Science &amp; challenge words (10 words)</span>
                 </button>
               </div>
             </div>
@@ -360,25 +355,22 @@
             <!-- Share Weekly Link with Parents -->
             <div class="teacher-panel share-panel">
               <div class="panel-header">
-                <h2>📧 Share This Lesson's Link</h2>
-                <span id="shareLinkStatusBadge" class="badge-safe">Short Link</span>
+                <h2>📧 Share This Week's Link</h2>
+                <span class="badge-safe">Pre-Loaded</span>
               </div>
-              <p id="shareLinkHelp" class="small-muted">Short lesson link — no spelling words shown in the URL! Parents click it and this lesson loads automatically.</p>
+              <p class="small-muted">Paste a clean clickable link into your parent email — this week's spelling words load automatically!</p>
               <div class="share-url-wrap">
                 <label for="shareLinkInput" class="sr-only">Shareable Parent Link</label>
                 <input id="shareLinkInput" type="text" class="text-input share-url-input" readonly>
               </div>
+              <label class="small-muted" style="display: flex; align-items: center; gap: 8px; margin-top: 8px; cursor: pointer;">
+                <input id="toggleShareHints" type="checkbox">
+                <span>Include custom hint sentences in link (makes URL longer)</span>
+              </label>
               <div class="action-row" style="margin-top: 10px;">
                 <button id="btnCopyHyperlink" class="btn btn-primary btn-sm" type="button">📋 Copy Email Hyperlink</button>
-                <button id="btnCopyShareLink" class="btn btn-secondary btn-sm" type="button">🔗 Copy Link</button>
+                <button id="btnCopyShareLink" class="btn btn-secondary btn-sm" type="button">🔗 Copy Short URL</button>
                 <a id="btnEmailParents" class="btn btn-success btn-sm" href="#" style="text-decoration: none;">✉️ Email Parents</a>
-              </div>
-              <div id="customLessonPublishBox" class="hidden" style="margin-top: 12px; padding-top: 10px; border-top: 1.5px dashed #93c5fd;">
-                <p class="small-muted">Want a tiny <code>#lesson=</code> link for this custom list? Download the updated <code>lessons.json</code> and upload it to your GitHub repo:</p>
-                <div class="action-row" style="margin-top: 8px;">
-                  <button id="btnDownloadLessonsJson" class="btn btn-secondary btn-sm" type="button">⬇️ Download lessons.json</button>
-                  <a class="btn btn-secondary btn-sm" href="https://github.com/alizarosansky/spelling-practice/blob/main/lessons.json" target="_blank" rel="noopener" style="text-decoration: none;">Open on GitHub ↗</a>
-                </div>
               </div>
               <p id="shareCopyMsg" class="small-muted" style="margin-top: 8px;"></p>
             </div>

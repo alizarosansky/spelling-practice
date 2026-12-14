@@ -6,8 +6,8 @@
   'use strict';
 
   const STARTER_PACKS = {
-    'lesson-1': {
-      title: 'Lesson 1: Everyday Words (Grades 1–2)',
+    grade1: {
+      title: 'Week 1: Friendly Everyday Words (Grades 1–2)',
       words: [
         { word: 'happy', hint: 'Smiling because you feel joyful.' },
         { word: 'cloud', hint: 'Fluffy white shape floating in the sky.' },
@@ -21,8 +21,8 @@
         { word: 'plant', hint: 'A living thing with roots and leaves.' }
       ]
     },
-    'lesson-2': {
-      title: 'Lesson 2: Space & Adventure (Grades 3–4)',
+    grade3: {
+      title: 'Week 1: Space & Adventure (Grades 3–4)',
       words: [
         { word: 'planet', hint: 'Earth is a blue one orbiting the sun.' },
         { word: 'rocket', hint: 'A spacecraft that blasts off into space.' },
@@ -36,8 +36,8 @@
         { word: 'explore', hint: 'To travel and discover new places.' }
       ]
     },
-    'lesson-3': {
-      title: 'Lesson 3: Science & Discovery (Grades 5–6)',
+    grade5: {
+      title: 'Week 1: Science & Discovery (Grades 5–6)',
       words: [
         { word: 'gravity', hint: 'The force that pulls objects toward Earth.' },
         { word: 'eclipse', hint: 'When the moon or Earth blocks sunlight.' },
@@ -75,8 +75,6 @@
     mode: 'student', // 'student' | 'teacher'
     teacherUnlocked: false,
     adultCheck: null,
-    lessonsCatalog: Object.assign({}, STARTER_PACKS),
-    lessonId: 'lesson-2',
     weekTitle: '',
     words: [],
     settings: {
@@ -96,27 +94,16 @@
     wordStats: {} // { [word]: { right: number, attempts: number } }
   };
 
-  function sanitizeLessonId(raw) {
-    return String(raw || '')
-      .toLowerCase()
-      .replace(/[^a-z0-9\-]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 32);
-  }
-
   function loadState() {
     const S = global.SpellSafety;
     const savedWords = S.storageGet('words', null);
     if (Array.isArray(savedWords)) {
       state.words = savedWords;
       state.weekTitle = S.storageGet('week_title', 'This Week\'s Spelling Words');
-      state.lessonId = sanitizeLessonId(S.storageGet('lesson_id', 'lesson-2')) || 'lesson-2';
     } else {
-      // First-time launch: load Lesson 2 starter pack so kids can play immediately
-      state.lessonId = 'lesson-2';
-      state.weekTitle = STARTER_PACKS['lesson-2'].title;
-      state.words = STARTER_PACKS['lesson-2'].words.slice();
-      S.storageSet('lesson_id', state.lessonId);
+      // First-time launch: load Grades 3-4 starter pack so kids can play immediately
+      state.weekTitle = STARTER_PACKS.grade3.title;
+      state.words = STARTER_PACKS.grade3.words.slice();
       S.storageSet('week_title', state.weekTitle);
       S.storageSet('words', state.words);
     }
@@ -137,38 +124,9 @@
   }
 
   function saveWords() {
-    global.SpellSafety.storageSet('lesson_id', state.lessonId);
     global.SpellSafety.storageSet('week_title', state.weekTitle);
     global.SpellSafety.storageSet('words', state.words);
     updateShareLinkUI();
-  }
-
-  function wordsMatchCatalogEntry(entry) {
-    if (!entry || !Array.isArray(entry.words)) return false;
-    if (entry.words.length !== state.words.length) return false;
-    if ((entry.title || '').trim() !== (state.weekTitle || '').trim()) return false;
-    for (let i = 0; i < entry.words.length; i++) {
-      if ((entry.words[i].word || '').toLowerCase() !== (state.words[i].word || '').toLowerCase()) {
-        return false;
-      }
-      if ((entry.words[i].hint || '').trim() !== (state.words[i].hint || '').trim()) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  function findMatchingCatalogLessonId() {
-    if (state.lessonId && state.lessonsCatalog[state.lessonId] && wordsMatchCatalogEntry(state.lessonsCatalog[state.lessonId])) {
-      return state.lessonId;
-    }
-    const keys = Object.keys(state.lessonsCatalog);
-    for (let i = 0; i < keys.length; i++) {
-      if (wordsMatchCatalogEntry(state.lessonsCatalog[keys[i]])) {
-        return keys[i];
-      }
-    }
-    return null;
   }
 
   const PUBLIC_SITE_URL = 'https://alizarosansky.github.io/spelling-practice/';
@@ -177,40 +135,18 @@
     const isLocal = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(global.location.hostname) || global.location.protocol === 'file:';
     const base = isLocal ? PUBLIC_SITE_URL : global.location.href.split('#')[0].split('?')[0];
     if (!state.words || state.words.length === 0) return base;
-
-    const matchedId = findMatchingCatalogLessonId();
-    if (matchedId) {
-      return `${base}#lesson=${encodeURIComponent(matchedId)}`;
-    }
-
-    // Custom unsaved list: use encoded #list= so spelling words aren't written out in plain text
-    const encoded = global.SpellSafety.encodeShareList(state.weekTitle, state.words);
-    return encoded ? `${base}#list=${encoded}` : base;
+    const includeHints = Boolean($('toggleShareHints') && $('toggleShareHints').checked);
+    const compact = global.SpellSafety.encodeCompactShare(state.weekTitle, state.words, includeHints);
+    return compact ? `${base}#w=${compact}` : base;
   }
 
   function updateShareLinkUI() {
     const input = $('shareLinkInput');
     const emailBtn = $('btnEmailParents');
-    const statusBadge = $('shareLinkStatusBadge');
-    const helpEl = $('shareLinkHelp');
-    const publishBox = $('customLessonPublishBox');
     if (!input || !emailBtn) return;
 
-    const matchedId = findMatchingCatalogLessonId();
     const url = buildShareUrl();
     input.value = url;
-
-    if (statusBadge && helpEl && publishBox) {
-      if (matchedId) {
-        statusBadge.textContent = 'Short Lesson Link';
-        helpEl.textContent = `Super-short link for "${matchedId}" — no spelling words shown in the URL! Parents click it and this lesson loads automatically.`;
-        publishBox.classList.add('hidden');
-      } else {
-        statusBadge.textContent = 'Instant Code Link';
-        helpEl.textContent = 'Encoded link (words are hidden from the URL and work right away). To make it an even shorter #lesson= link, save it to lessons.json below.';
-        publishBox.classList.remove('hidden');
-      }
-    }
 
     const title = state.weekTitle || 'This Week\'s Spelling Words';
     const subject = `Spelling Practice Games: ${title}`;
@@ -218,7 +154,7 @@
       'Hi families,',
       '',
       `Here is our spelling practice link for ${title} (${state.words.length} words)!`,
-      'Click the link below and this lesson\'s spelling words will load automatically for the games:',
+      'Click the link below and this week\'s spelling words will load automatically for the games:',
       '',
       url,
       '',
@@ -231,42 +167,21 @@
   function loadSharedListFromHash() {
     const combined = String(global.location.hash || '') + '&' + String(global.location.search || '').replace(/^\?/, '');
     let decoded = null;
-    let loadedLessonId = null;
 
-    const lessonMatch = combined.match(/(?:^|[#&])lesson=([A-Za-z0-9\-_]+)/i);
-    if (lessonMatch) {
-      const id = sanitizeLessonId(lessonMatch[1]);
-      const entry = state.lessonsCatalog[id];
-      if (entry && Array.isArray(entry.words) && entry.words.length > 0) {
-        loadedLessonId = id;
-        decoded = {
-          title: entry.title || id,
-          words: entry.words.map((item) => ({
-            word: global.SpellSafety.sanitizeWord(item.word || ''),
-            hint: global.SpellSafety.sanitizeHint(item.hint || '')
-          })).filter((x) => x.word)
-        };
-      }
-    }
-
-    if (!decoded) {
+    const compactMatch = combined.match(/(?:^|[#&])w=([^&#]+)/);
+    if (compactMatch) {
+      decoded = global.SpellSafety.decodeCompactShare(compactMatch[1], state.settings.profanityFilter);
+    } else {
       const legacyMatch = combined.match(/(?:^|[#&])list=([A-Za-z0-9\-_]+)/);
       if (legacyMatch) {
         decoded = global.SpellSafety.decodeShareList(legacyMatch[1], state.settings.profanityFilter);
-      } else {
-        const compactMatch = combined.match(/(?:^|[#&])w=([^&#]+)/);
-        if (compactMatch) {
-          decoded = global.SpellSafety.decodeCompactShare(compactMatch[1], state.settings.profanityFilter);
-        }
       }
     }
 
-    if (!decoded || decoded.words.length === 0) return false;
+    if (!decoded) return false;
 
-    if (loadedLessonId) state.lessonId = loadedLessonId;
     state.weekTitle = decoded.title;
     state.words = decoded.words;
-    global.SpellSafety.storageSet('lesson_id', state.lessonId);
     global.SpellSafety.storageSet('week_title', state.weekTitle);
     global.SpellSafety.storageSet('words', state.words);
 
@@ -277,58 +192,6 @@
       notice.classList.remove('hidden');
     }
     return true;
-  }
-
-  function renderSavedLessonsButtons() {
-    const grid = $('savedLessonsGrid');
-    if (!grid) return;
-    grid.innerHTML = '';
-
-    Object.keys(state.lessonsCatalog).forEach((id) => {
-      const pack = state.lessonsCatalog[id];
-      if (!pack || !Array.isArray(pack.words)) return;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'preset-btn';
-
-      const strong = document.createElement('strong');
-      strong.textContent = `📚 ${pack.title || id}`;
-      const sub = document.createElement('span');
-      sub.textContent = `Short link: #lesson=${id} (${pack.words.length} words)`;
-
-      btn.appendChild(strong);
-      btn.appendChild(sub);
-      btn.addEventListener('click', () => {
-        state.lessonId = id;
-        state.weekTitle = pack.title || id;
-        state.words = pack.words.slice();
-        saveWords();
-        $('weekTitleInput').value = state.weekTitle;
-        if ($('lessonIdInput')) $('lessonIdInput').value = state.lessonId;
-        renderTeacherWordList();
-        showTeacherFeedback(`Loaded "${state.weekTitle}" — short link #lesson=${id} is ready!`, false);
-      });
-      grid.appendChild(btn);
-    });
-  }
-
-  function fetchLessonsCatalog() {
-    if (typeof global.fetch !== 'function') return Promise.resolve();
-    return global.fetch('lessons.json', { cache: 'no-cache' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data && typeof data === 'object') {
-          Object.keys(data).forEach((rawKey) => {
-            const key = sanitizeLessonId(rawKey);
-            const item = data[rawKey];
-            if (key && item && Array.isArray(item.words)) {
-              state.lessonsCatalog[key] = item;
-            }
-          });
-          renderSavedLessonsButtons();
-        }
-      })
-      .catch(() => {});
   }
 
   function saveSettings() {
@@ -502,12 +365,10 @@
     }
 
     $('weekTitleInput').value = state.weekTitle;
-    if ($('lessonIdInput')) $('lessonIdInput').value = state.lessonId;
     $('toggleProfanityFilter').checked = state.settings.profanityFilter;
     $('toggleTTS').checked = state.settings.ttsEnabled;
     $('toggleHints').checked = state.settings.allowHints;
 
-    renderSavedLessonsButtons();
     renderTeacherWordList();
     renderInsights();
     updateShareLinkUI();
@@ -870,18 +731,11 @@
     // Lock & Go to Student
     $('btnLockAndPlay').addEventListener('click', () => switchMode('student'));
 
-    // Week Title & Short Lesson ID
+    // Week Title
     $('weekTitleInput').addEventListener('input', (e) => {
       state.weekTitle = global.SpellSafety.sanitizeHint(e.target.value).slice(0, 60);
       saveWords();
     });
-
-    if ($('lessonIdInput')) {
-      $('lessonIdInput').addEventListener('input', (e) => {
-        state.lessonId = sanitizeLessonId(e.target.value) || 'lesson-custom';
-        saveWords();
-      });
-    }
 
     // Upload Tabs
     document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
@@ -947,8 +801,19 @@
       downloadTextFile('weekly-spelling-words.csv', rows.join('\n'));
     });
 
-    // Saved Lessons (rendered dynamically via renderSavedLessonsButtons)
-    renderSavedLessonsButtons();
+    // Starter Packs
+    document.querySelectorAll('.preset-btn[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pack = STARTER_PACKS[btn.dataset.preset];
+        if (!pack) return;
+        state.weekTitle = pack.title;
+        state.words = pack.words.slice();
+        saveWords();
+        $('weekTitleInput').value = state.weekTitle;
+        renderTeacherWordList();
+        showTeacherFeedback(`Loaded "${pack.title}" (${pack.words.length} words)!`, false);
+      });
+    });
 
     // Clear All Words
     $('btnClearAllWords').addEventListener('click', () => {
@@ -993,20 +858,7 @@
     });
 
     // Shareable Parent Link controls
-    if ($('btnDownloadLessonsJson')) {
-      $('btnDownloadLessonsJson').addEventListener('click', () => {
-        const id = sanitizeLessonId($('lessonIdInput') ? $('lessonIdInput').value : state.lessonId) || 'lesson-custom';
-        state.lessonId = id;
-        const updated = Object.assign({}, state.lessonsCatalog);
-        updated[id] = {
-          title: state.weekTitle || id,
-          words: state.words.slice()
-        };
-        downloadTextFile('lessons.json', JSON.stringify(updated, null, 2) + '\n');
-        $('shareCopyMsg').textContent = `✅ Downloaded lessons.json with "#lesson=${id}"! Upload it to GitHub to activate the short link.`;
-        $('shareCopyMsg').style.color = '#047857';
-      });
-    }
+    $('toggleShareHints').addEventListener('change', updateShareLinkUI);
 
     function fallbackCopyRichHtml(html) {
       try {
@@ -1141,15 +993,13 @@
   // ==================== INIT ====================
   function init() {
     loadState();
+    loadSharedListFromHash();
     $('soundIcon').textContent = state.settings.soundEnabled ? '🔊' : '🔇';
     $('btnSoundToggle').setAttribute('aria-pressed', String(state.settings.soundEnabled));
     $('btnDyslexiaToggle').setAttribute('aria-pressed', String(state.settings.easyRead));
 
     bindEvents();
-    fetchLessonsCatalog().then(() => {
-      loadSharedListFromHash();
-      switchMode('student');
-    });
+    switchMode('student');
   }
 
   document.addEventListener('DOMContentLoaded', init);
