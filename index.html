@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'none';">
+  <title>SpellSpark — Fun Kids Spelling Games</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Playful Floating Background Decor (CSS-only, non-interactive) -->
+  <div class="bg-decor" aria-hidden="true">
+    <span class="bg-cloud cloud-1">☁️</span>
+    <span class="bg-cloud cloud-2">☁️</span>
+    <span class="bg-sparkle sp-1">✦</span>
+    <span class="bg-sparkle sp-2">★</span>
+    <span class="bg-sparkle sp-3">✦</span>
+    <span class="bg-sparkle sp-4">★</span>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="top-nav" role="banner">
+    <div class="nav-inner">
+      <div class="brand" id="brandHome" tabindex="0" role="button" aria-label="SpellSpark Home">
+        <span class="brand-icon" aria-hidden="true">✨</span>
+        <div class="brand-text">
+          <span class="brand-name">SpellSpark</span>
+        </div>
+      </div>
+
+      <!-- Primary Mode Switcher: Student & Teacher Buttons -->
+      <nav class="mode-switcher" aria-label="Switch between Student and Teacher views">
+        <button id="btnStudentMode" class="mode-btn active" type="button" aria-pressed="true">
+          <span class="btn-emoji" aria-hidden="true">🎒</span>
+          <span>Student</span>
+        </button>
+        <button id="btnTeacherMode" class="mode-btn" type="button" aria-pressed="false">
+          <span class="btn-emoji" aria-hidden="true">🍎</span>
+          <span>Teacher</span>
+        </button>
+      </nav>
+
+      <!-- Utility Controls -->
+      <div class="nav-utils">
+        <button id="btnSoundToggle" class="icon-pill" type="button" title="Toggle Sound Effects" aria-label="Toggle Sound Effects" aria-pressed="true">
+          <span id="soundIcon" aria-hidden="true">🔊</span>
+          <span class="util-label">Sound</span>
+        </button>
+        <button id="btnDyslexiaToggle" class="icon-pill" type="button" title="Toggle Easy-Read Font Spacing" aria-label="Toggle Easy-Read Font Spacing" aria-pressed="false">
+          <span aria-hidden="true">Aa</span>
+          <span class="util-label">Easy Read</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="mainContent" class="main-content">
+
+    <!-- ==================== STUDENT SIDE ==================== -->
+    <section id="studentView" class="view-section active" aria-label="Student Games Area">
+      <!-- Shared List Loaded Notice -->
+      <div id="sharedListNotice" class="shared-notice hidden" role="status">
+        <span id="sharedListNoticeText">📚 Loaded this week's spelling words!</span>
+        <button id="btnDismissSharedNotice" class="icon-close" type="button" aria-label="Dismiss notice">✕</button>
+      </div>
+
+      <!-- Student Hero / Status Bar -->
+      <div class="student-banner">
+        <div class="student-profile">
+          <button id="btnChangeAvatar" class="avatar-btn" type="button" title="Pick a fun animal buddy">
+            <span id="studentAvatar" class="avatar-emoji">🦊</span>
+          </button>
+          <div>
+            <div class="student-greeting">
+              Hi, <span id="studentNickname">Cosmic Fox</span>!
+              <button id="btnNewNickname" class="mini-link-btn" type="button" title="Get a new fun nickname">🎲 New Name</button>
+            </div>
+            <div class="week-pill">
+              <span>📚</span>
+              <span id="studentWeekTitle">Week 1: Everyday Adventures</span>
+              <span class="dot">•</span>
+              <span id="studentWordCount">10 words</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="student-stats">
+          <div class="stat-chip stars-chip" aria-label="Stars earned">
+            <span class="chip-icon" aria-hidden="true">⭐</span>
+            <span id="starCount">0</span>
+            <span class="stat-label">Stars</span>
+          </div>
+          <div class="stat-chip streak-chip" aria-label="Current streak">
+            <span class="chip-icon" aria-hidden="true">🔥</span>
+            <span id="streakCount">0</span>
+            <span class="stat-label">Streak</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level & Collectible Sticker Bar -->
+      <div class="adventure-bar">
+        <div class="level-box">
+          <div class="level-top">
+            <span id="studentLevelBadge" class="level-badge">🌱 Level 1: Word Sprout</span>
+            <span id="studentLevelNext" class="level-next">5 ⭐ to next level</span>
+          </div>
+          <div class="level-meter" aria-hidden="true">
+            <div id="studentLevelFill" class="level-meter-fill" style="width: 10%"></div>
+          </div>
+        </div>
+
+        <div class="sticker-shelf" aria-label="Collectible Spelling Stickers">
+          <span class="shelf-label">Stickers:</span>
+          <div id="stickerRow" class="sticker-row">
+            <!-- Populated by js/app.js -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Picker Hub -->
+      <div id="studentHub" class="student-hub">
+        <div class="section-heading">
+          <h1>✨ Pick Your Spelling Adventure! ✨</h1>
+          <p>Play games with this week's words, collect stickers, and level up your spelling superpowers!</p>
+        </div>
+
+        <div id="emptyWordsNotice" class="empty-notice hidden" role="status">
+          <div class="empty-emoji">📝</div>
+          <h2>No spelling words yet!</h2>
+          <p>Ask your teacher to click the <strong>Teacher</strong> button at the top to add this week's spelling words.</p>
+        </div>
+
+        <div id="gameGrid" class="game-grid">
+          <button class="game-card card-blue" data-game="hear-spell" type="button">
+            <div class="game-badge">Classic</div>
+            <div class="game-icon" aria-hidden="true">🐝</div>
+            <h3>Hear &amp; Spell</h3>
+            <p>Listen to the word and type or tap the letters to spell it!</p>
+            <span class="play-cta">Play Now →</span>
+          </button>
+
+          <button class="game-card card-orange" data-game="scramble" type="button">
+            <div class="game-badge">Puzzle</div>
+            <div class="game-icon" aria-hidden="true">🧩</div>
+            <h3>Letter Scramble</h3>
+            <p>Unscramble the mixed-up letter tiles into the right spelling word!</p>
+            <span class="play-cta">Play Now →</span>
+          </button>
+
+          <button class="game-card card-pink" data-game="balloons" type="button">
+            <div class="game-badge">Action</div>
+            <div class="game-icon" aria-hidden="true">🎈</div>
+            <h3>Balloon Pop</h3>
+            <p>Pop the floating letter balloons to fill in the missing letters!</p>
+            <span class="play-cta">Play Now →</span>
+          </button>
+
+          <button class="game-card card-purple" data-game="rocket" type="button">
+            <div class="game-badge">Space</div>
+            <div class="game-icon" aria-hidden="true">🚀</div>
+            <h3>Word Rocket</h3>
+            <p>Spot the correctly spelled word to fuel your rocket and blast off!</p>
+            <span class="play-cta">Play Now →</span>
+          </button>
+
+          <button class="game-card card-green card-wide" data-game="flashcards" type="button">
+            <div class="game-badge">Warm-Up</div>
+            <div class="game-icon" aria-hidden="true">📖</div>
+            <div class="wide-card-text">
+              <h3>Study Flashcards</h3>
+              <p>Look at each spelling word, hear it read aloud, and practice before playing the games.</p>
+            </div>
+            <span class="play-cta">Study →</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Game Stage -->
+      <div id="gameStage" class="game-stage hidden" aria-live="polite">
+        <div class="stage-header">
+          <button id="btnBackToGames" class="btn btn-secondary" type="button">← Back to Games</button>
+          <div class="stage-title-wrap">
+            <span id="stageGameIcon" class="stage-icon" aria-hidden="true">🐝</span>
+            <h2 id="stageGameTitle">Hear &amp; Spell</h2>
+          </div>
+          <div class="stage-progress">
+            <span id="stageProgressText">Word 1 of 10</span>
+            <div class="progress-bar" aria-hidden="true">
+              <div id="stageProgressFill" class="progress-fill" style="width: 10%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="gameBoard" class="game-board">
+          <!-- Dynamically populated by js/games.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TEACHER SIDE ==================== -->
+    <section id="teacherView" class="view-section hidden" aria-label="Teacher Portal">
+      <!-- Teacher PIN Gate -->
+      <div id="teacherGate" class="teacher-gate">
+        <div class="gate-card">
+          <div class="gate-icon" aria-hidden="true">🔒</div>
+          <h1>Teacher Area</h1>
+          <p>Enter your 4-digit Teacher PIN to manage spelling words and safety settings. This keeps kids safely in the Student area.</p>
+
+          <form id="pinForm" class="pin-form" autocomplete="off">
+            <label for="pinInput" class="sr-only">4-digit Teacher PIN</label>
+            <input
+              id="pinInput"
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]{4}"
+              maxlength="4"
+              placeholder="••••"
+              class="pin-input"
+              required
+            >
+            <button type="submit" class="btn btn-primary btn-large">Unlock Teacher Portal</button>
+          </form>
+
+          <p id="pinHint" class="pin-hint">Default PIN for first-time setup: <strong>1234</strong> (you can change it inside).</p>
+          <p id="pinError" class="error-msg hidden" role="alert"></p>
+
+          <div class="gate-footer">
+            <button id="btnForgotPin" class="text-btn" type="button">Forgot PIN? Reset with Adult Check</button>
+            <button id="btnGateBackStudent" class="text-btn" type="button">← Back to Student Games</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Adult Math Check Modal for PIN Reset -->
+      <div id="adultResetBox" class="teacher-gate hidden">
+        <div class="gate-card">
+          <div class="gate-icon" aria-hidden="true">🧮</div>
+          <h2>Adult PIN Reset</h2>
+          <p>Solve this quick multiplication question to reset the Teacher PIN back to <strong>1234</strong>:</p>
+          <div id="adultMathQuestion" class="math-prompt">14 × 7 = ?</div>
+          <form id="adultMathForm" class="pin-form" autocomplete="off">
+            <input id="adultMathInput" type="number" inputmode="numeric" class="pin-input" placeholder="Answer" required>
+            <button type="submit" class="btn btn-primary">Verify &amp; Reset PIN</button>
+          </form>
+          <p id="adultMathError" class="error-msg hidden" role="alert"></p>
+          <button id="btnCancelReset" class="text-btn" type="button">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Unlocked Teacher Dashboard -->
+      <div id="teacherDashboard" class="teacher-dashboard hidden">
+        <div class="teacher-header">
+          <div>
+            <h1>🍎 Teacher Dashboard</h1>
+            <p>Upload this week's spelling words, customize hints, and manage kid-safety controls.</p>
+          </div>
+          <div class="teacher-header-actions">
+            <button id="btnLockAndPlay" class="btn btn-primary" type="button">🔒 Lock &amp; Go to Student Side</button>
+          </div>
+        </div>
+
+        <div class="teacher-grid">
+          <!-- Left Column: Upload & Edit Weekly Words -->
+          <div class="teacher-panel">
+            <div class="panel-header">
+              <h2>1. Weekly Spelling List</h2>
+              <span class="badge-safe">🛡️ Auto-Filtered</span>
+            </div>
+
+            <div class="form-group">
+              <label for="weekTitleInput">Week Title / Theme</label>
+              <input id="weekTitleInput" type="text" class="text-input" maxlength="60" placeholder="e.g., Week 5: Weather &amp; Seasons">
+            </div>
+
+            <div class="upload-tabs" role="tablist" aria-label="Word upload methods">
+              <button class="tab-btn active" data-tab="paste" type="button" role="tab" aria-selected="true">✏️ Type / Paste</button>
+              <button class="tab-btn" data-tab="file" type="button" role="tab" aria-selected="false">📄 Upload File (.txt / .csv)</button>
+              <button class="tab-btn" data-tab="presets" type="button" role="tab" aria-selected="false">⭐ Starter Packs</button>
+            </div>
+
+            <!-- Tab: Type / Paste -->
+            <div id="tab-paste" class="tab-panel active">
+              <label for="bulkWordsInput" class="input-help">
+                Enter one word per line (or comma-separated). Optional hint: <code>word | hint sentence</code>
+              </label>
+              <textarea
+                id="bulkWordsInput"
+                class="bulk-textarea"
+                rows="6"
+                placeholder="planet | Earth is a blue planet.&#10;rocket | The rocket zoomed into space.&#10;bright | The stars look bright tonight."
+              ></textarea>
+              <div class="action-row">
+                <button id="btnAddWords" class="btn btn-primary" type="button">+ Add to List</button>
+                <button id="btnReplaceWords" class="btn btn-secondary" type="button">Replace Entire List</button>
+              </div>
+            </div>
+
+            <!-- Tab: File Upload -->
+            <div id="tab-file" class="tab-panel hidden">
+              <div class="file-dropzone" id="fileDropzone">
+                <div class="drop-icon" aria-hidden="true">📂</div>
+                <p><strong>Choose a .txt or .csv file</strong> (processed 100% locally on your device)</p>
+                <p class="small-muted">Format: one word per line, or <code>word,hint</code> in CSV.</p>
+                <input id="wordFileInput" type="file" accept=".txt,.csv,text/plain,text/csv" class="file-input">
+                <label for="wordFileInput" class="btn btn-primary">Browse File</label>
+              </div>
+              <div class="action-row" style="margin-top: 12px;">
+                <button id="btnDownloadTemplate" class="btn btn-secondary btn-sm" type="button">⬇️ Download Sample CSV</button>
+                <button id="btnExportList" class="btn btn-secondary btn-sm" type="button">💾 Export Current List</button>
+              </div>
+            </div>
+
+            <!-- Tab: Starter Packs -->
+            <div id="tab-presets" class="tab-panel hidden">
+              <p class="input-help">Load a ready-to-play grade-level word pack in one click:</p>
+              <div class="preset-grid">
+                <button class="preset-btn" data-preset="grade1" type="button">
+                  <strong>🌱 Grades 1–2</strong>
+                  <span>Short, friendly everyday words (10 words)</span>
+                </button>
+                <button class="preset-btn" data-preset="grade3" type="button">
+                  <strong>🚀 Grades 3–4</strong>
+                  <span>Space &amp; adventure vocabulary (10 words)</span>
+                </button>
+                <button class="preset-btn" data-preset="grade5" type="button">
+                  <strong>🔬 Grades 5–6</strong>
+                  <span>Science &amp; challenge words (10 words)</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="teacherFeedback" class="feedback-banner hidden" role="status"></div>
+
+            <!-- Current Word List Display -->
+            <div class="current-list-box">
+              <div class="list-box-header">
+                <h3>Active Words (<span id="teacherWordCount">0</span>)</h3>
+                <button id="btnClearAllWords" class="text-btn danger-text" type="button">Clear All</button>
+              </div>
+              <ul id="teacherWordList" class="word-list">
+                <!-- Populated dynamically -->
+              </ul>
+            </div>
+          </div>
+
+          <!-- Right Column: Share with Parents, Safety & Classroom Settings -->
+          <div class="teacher-side-col">
+            <!-- Share Weekly Link with Parents -->
+            <div class="teacher-panel share-panel">
+              <div class="panel-header">
+                <h2>📧 Share This Week's Link</h2>
+                <span class="badge-safe">Pre-Loaded</span>
+              </div>
+              <p class="small-muted">Email this link to parents — when they click it, this week's spelling words load automatically and are ready to play!</p>
+              <div class="share-url-wrap">
+                <label for="shareLinkInput" class="sr-only">Shareable Parent Link</label>
+                <input id="shareLinkInput" type="text" class="text-input share-url-input" readonly>
+              </div>
+              <div class="action-row" style="margin-top: 10px;">
+                <button id="btnCopyShareLink" class="btn btn-primary btn-sm" type="button">📋 Copy Parent Link</button>
+                <a id="btnEmailParents" class="btn btn-success btn-sm" href="#" style="text-decoration: none;">✉️ Email Parents</a>
+              </div>
+              <p id="shareCopyMsg" class="small-muted" style="margin-top: 8px;"></p>
+            </div>
+
+            <!-- Safety & Privacy Settings -->
+            <div class="teacher-panel">
+              <div class="panel-header">
+                <h2>2. Safety &amp; Classroom Controls</h2>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <strong>Kid-Safe Word Filter</strong>
+                  <p class="small-muted">Automatically blocks inappropriate words when uploading.</p>
+                </div>
+                <label class="switch">
+                  <input id="toggleProfanityFilter" type="checkbox" checked>
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <strong>Read Words Aloud (Text-to-Speech)</strong>
+                  <p class="small-muted">Uses the browser's built-in voice (no audio sent online).</p>
+                </div>
+                <label class="switch">
+                  <input id="toggleTTS" type="checkbox" checked>
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <strong>Show Helpful Hints in Games</strong>
+                  <p class="small-muted">Lets students reveal a clue sentence if they get stuck.</p>
+                </div>
+                <label class="switch">
+                  <input id="toggleHints" type="checkbox" checked>
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <hr class="divider">
+
+              <div class="form-group">
+                <label for="newPinInput">Change Teacher PIN (4 digits)</label>
+                <div class="inline-form">
+                  <input id="newPinInput" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" class="text-input" placeholder="New 4-digit PIN">
+                  <button id="btnSavePin" class="btn btn-secondary" type="button">Update PIN</button>
+                </div>
+                <p id="pinUpdateMsg" class="small-muted"></p>
+              </div>
+
+              <button id="btnSafetyInfo" class="text-btn" type="button">View Privacy &amp; Safety Details</button>
+            </div>
+
+            <!-- Anonymous Practice Summary (Zero PII) -->
+            <div class="teacher-panel">
+              <div class="panel-header">
+                <h2>3. Practice Insights</h2>
+                <span class="badge-safe">Zero PII</span>
+              </div>
+              <p class="small-muted">Tracks only word accuracy on this device — never student names or personal info.</p>
+              <div id="insightsContent" class="insights-box">
+                <!-- Populated dynamically -->
+              </div>
+              <button id="btnResetStats" class="text-btn" type="button" style="margin-top: 10px;">Reset Device Practice Stats</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Privacy & Safety Modal -->
+  <div id="safetyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="safetyModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="safetyModalTitle">🛡️ Kid-Safe &amp; Privacy-First Design</h2>
+        <button id="btnCloseSafetyModal" class="icon-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <ul class="safety-list">
+          <li><strong>Zero Personal Information (PII):</strong> No student names, emails, accounts, photos, or logins are ever asked for or stored. Kids use playful, random animal nicknames!</li>
+          <li><strong>100% Local &amp; Offline-Ready:</strong> Spelling lists and scores stay only on this device. Zero tracking, zero ads, zero external links, and zero data sent to any server (COPPA &amp; FERPA friendly).</li>
+          <li><strong>Teacher PIN Lock:</strong> The Teacher portal is protected by a 4-digit PIN and automatically locks when returning to the Student side so kids can't edit or delete word lists.</li>
+          <li><strong>Safe Content Filter:</strong> Uploaded words are sanitized and checked against a built-in kid-safe filter to keep the games classroom-appropriate.</li>
+          <li><strong>Inclusive &amp; Encouraging:</strong> Includes Easy-Read spacing mode, built-in voice pronunciation with a Slow option, sound mute toggle, and gentle positive feedback.</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCloseSafetyModalOk" class="btn btn-primary" type="button">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Scripts (standard defer so it works cleanly both over HTTP and file://) -->
+  <script defer src="js/safety.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/games.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

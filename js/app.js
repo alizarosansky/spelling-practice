@@ -1,0 +1,840 @@
+/* =========================================================
+   SpellSpark Main App Controller
+   Connects Student Arcade, Teacher Portal, and Safety Layer
+   ========================================================= */
+(function (global) {
+  'use strict';
+
+  const STARTER_PACKS = {
+    grade1: {
+      title: 'Week 1: Friendly Everyday Words (Grades 1–2)',
+      words: [
+        { word: 'happy', hint: 'Smiling because you feel joyful.' },
+        { word: 'cloud', hint: 'Fluffy white shape floating in the sky.' },
+        { word: 'friend', hint: 'Someone you love to play with.' },
+        { word: 'apple', hint: 'A crunchy red or green fruit.' },
+        { word: 'green', hint: 'The color of grass and leaves.' },
+        { word: 'smile', hint: 'What your face does when you are glad.' },
+        { word: 'train', hint: 'It rides along metal tracks.' },
+        { word: 'water', hint: 'Clear drink that helps plants grow.' },
+        { word: 'puppy', hint: 'A playful baby dog.' },
+        { word: 'plant', hint: 'A living thing with roots and leaves.' }
+      ]
+    },
+    grade3: {
+      title: 'Week 1: Space & Adventure (Grades 3–4)',
+      words: [
+        { word: 'planet', hint: 'Earth is a blue one orbiting the sun.' },
+        { word: 'rocket', hint: 'A spacecraft that blasts off into space.' },
+        { word: 'galaxy', hint: 'A giant swirling group of billions of stars.' },
+        { word: 'bright', hint: 'Shining with lots of light.' },
+        { word: 'castle', hint: 'A huge stone building with towers.' },
+        { word: 'island', hint: 'Land completely surrounded by water.' },
+        { word: 'bridge', hint: 'Helps you cross over a river.' },
+        { word: 'forest', hint: 'A large area filled with tall trees.' },
+        { word: 'compass', hint: 'Tool that points north to help you navigate.' },
+        { word: 'explore', hint: 'To travel and discover new places.' }
+      ]
+    },
+    grade5: {
+      title: 'Week 1: Science & Discovery (Grades 5–6)',
+      words: [
+        { word: 'gravity', hint: 'The force that pulls objects toward Earth.' },
+        { word: 'eclipse', hint: 'When the moon or Earth blocks sunlight.' },
+        { word: 'habitat', hint: 'The natural home of an animal or plant.' },
+        { word: 'volcano', hint: 'A mountain that can erupt with lava.' },
+        { word: 'measure', hint: 'To find the size, length, or amount of something.' },
+        { word: 'weather', hint: 'Rain, sun, wind, or snow outside.' },
+        { word: 'energy', hint: 'Power that makes things move or work.' },
+        { word: 'oxygen', hint: 'The gas in air that we breathe.' },
+        { word: 'glacier', hint: 'A slow-moving river of thick ice.' },
+        { word: 'circuit', hint: 'A closed path that electricity flows through.' }
+      ]
+    }
+  };
+
+  const LEVELS = [
+    { min: 0, max: 5, label: '🌱 Level 1: Word Sprout' },
+    { min: 5, max: 15, label: '🧭 Level 2: Letter Explorer' },
+    { min: 15, max: 30, label: '🚀 Level 3: Spelling Rocket' },
+    { min: 30, max: 50, label: '⚡ Level 4: Super Speller' },
+    { min: 50, max: 50, label: '👑 Level 5: Word Wizard' }
+  ];
+
+  const STICKERS = [
+    { emoji: '🌟', title: 'First Star (Earn 1 star)', need: 1 },
+    { emoji: '🔥', title: 'Rising Star (Earn 6 stars)', need: 6 },
+    { emoji: '🎈', title: 'Balloon Hero (Earn 12 stars)', need: 12 },
+    { emoji: '🚀', title: 'Space Explorer (Earn 20 stars)', need: 20 },
+    { emoji: '🦄', title: 'Rainbow Speller (Earn 35 stars)', need: 35 },
+    { emoji: '👑', title: 'Spelling Champ (Earn 50 stars)', need: 50 }
+  ];
+
+  // ==================== STATE ====================
+  const state = {
+    mode: 'student', // 'student' | 'teacher'
+    teacherUnlocked: false,
+    adultCheck: null,
+    weekTitle: '',
+    words: [],
+    settings: {
+      profanityFilter: true,
+      ttsEnabled: true,
+      allowHints: true,
+      soundEnabled: true,
+      easyRead: false
+    },
+    student: {
+      avatar: '🦊',
+      nickname: 'Cosmic Fox',
+      stars: 0,
+      streak: 0
+    },
+    // Anonymous word-level stats only (zero PII)
+    wordStats: {} // { [word]: { right: number, attempts: number } }
+  };
+
+  function loadState() {
+    const S = global.SpellSafety;
+    const savedWords = S.storageGet('words', null);
+    if (Array.isArray(savedWords)) {
+      state.words = savedWords;
+      state.weekTitle = S.storageGet('week_title', 'This Week\'s Spelling Words');
+    } else {
+      // First-time launch: load Grades 3-4 starter pack so kids can play immediately
+      state.weekTitle = STARTER_PACKS.grade3.title;
+      state.words = STARTER_PACKS.grade3.words.slice();
+      S.storageSet('week_title', state.weekTitle);
+      S.storageSet('words', state.words);
+    }
+
+    state.settings = Object.assign(state.settings, S.storageGet('settings', {}));
+    state.student = Object.assign(state.student, S.storageGet('student_local', {
+      avatar: S.SAFE_AVATARS[0],
+      nickname: S.randomSafeNickname(),
+      stars: 0,
+      streak: 0
+    }));
+    state.wordStats = S.storageGet('word_stats', {});
+
+    // Apply audio & display settings
+    global.SpellAudio.setSoundEnabled(state.settings.soundEnabled);
+    global.SpellAudio.setTTSEnabled(state.settings.ttsEnabled);
+    document.body.classList.toggle('easy-read', Boolean(state.settings.easyRead));
+  }
+
+  function saveWords() {
+    global.SpellSafety.storageSet('week_title', state.weekTitle);
+    global.SpellSafety.storageSet('words', state.words);
+    updateShareLinkUI();
+  }
+
+  function buildShareUrl() {
+    const base = global.location.href.split('#')[0].split('?')[0];
+    if (!state.words || state.words.length === 0) return base;
+    const encoded = global.SpellSafety.encodeShareList(state.weekTitle, state.words);
+    return encoded ? `${base}#list=${encoded}` : base;
+  }
+
+  function updateShareLinkUI() {
+    const input = $('shareLinkInput');
+    const emailBtn = $('btnEmailParents');
+    if (!input || !emailBtn) return;
+
+    const url = buildShareUrl();
+    input.value = url;
+
+    const title = state.weekTitle || 'This Week\'s Spelling Words';
+    const subject = `Spelling Practice Games: ${title}`;
+    const body = [
+      'Hi families,',
+      '',
+      `Here is our spelling practice link for ${title} (${state.words.length} words)!`,
+      'Click the link below and this week\'s spelling words will load automatically for the games:',
+      '',
+      url,
+      '',
+      'No account or sign-in is needed. Have fun practicing!'
+    ].join('\n');
+
+    emailBtn.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+
+  function loadSharedListFromHash() {
+    const hash = String(global.location.hash || '');
+    const match = hash.match(/list=([A-Za-z0-9\-_]+)/);
+    if (!match) return false;
+
+    const decoded = global.SpellSafety.decodeShareList(match[1], state.settings.profanityFilter);
+    if (!decoded) return false;
+
+    state.weekTitle = decoded.title;
+    state.words = decoded.words;
+    global.SpellSafety.storageSet('week_title', state.weekTitle);
+    global.SpellSafety.storageSet('words', state.words);
+
+    const notice = $('sharedListNotice');
+    const noticeText = $('sharedListNoticeText');
+    if (notice && noticeText) {
+      noticeText.textContent = `📚 Ready to play! Loaded "${decoded.title}" (${decoded.words.length} spelling words).`;
+      notice.classList.remove('hidden');
+    }
+    return true;
+  }
+
+  function saveSettings() {
+    global.SpellSafety.storageSet('settings', state.settings);
+  }
+
+  function saveStudent() {
+    global.SpellSafety.storageSet('student_local', state.student);
+  }
+
+  function saveStats() {
+    global.SpellSafety.storageSet('word_stats', state.wordStats);
+  }
+
+  // ==================== DOM HELPERS ====================
+  const $ = (id) => document.getElementById(id);
+
+  function showTeacherFeedback(message, isWarn) {
+    const banner = $('teacherFeedback');
+    banner.textContent = message;
+    banner.className = 'feedback-banner ' + (isWarn ? 'warn' : 'ok');
+    banner.classList.remove('hidden');
+  }
+
+  // ==================== VIEW SWITCHING ====================
+  function switchMode(newMode) {
+    state.mode = newMode;
+    const isStudent = newMode === 'student';
+
+    // Always auto-lock Teacher portal when returning to Student side!
+    if (isStudent) {
+      state.teacherUnlocked = false;
+      $('pinInput').value = '';
+      $('pinError').classList.add('hidden');
+      $('adultResetBox').classList.add('hidden');
+    }
+
+    $('studentView').classList.toggle('hidden', !isStudent);
+    $('teacherView').classList.toggle('hidden', isStudent);
+
+    $('btnStudentMode').classList.toggle('active', isStudent);
+    $('btnStudentMode').setAttribute('aria-pressed', String(isStudent));
+    $('btnTeacherMode').classList.toggle('active', !isStudent);
+    $('btnTeacherMode').setAttribute('aria-pressed', String(!isStudent));
+
+    if (isStudent) {
+      exitGameToHub();
+      renderStudentView();
+    } else {
+      renderTeacherView();
+    }
+  }
+
+  function showStarPopup(amount) {
+    const pop = document.createElement('div');
+    pop.className = 'star-pop';
+    pop.textContent = `+${amount} ⭐`;
+    pop.style.left = `${46 + Math.random() * 8}%`;
+    pop.style.top = '42%';
+    document.body.appendChild(pop);
+    setTimeout(() => pop.remove(), 1100);
+  }
+
+  function renderAdventureBar() {
+    const stars = state.student.stars || 0;
+    let level = LEVELS[0];
+    for (let i = 0; i < LEVELS.length; i++) {
+      if (stars >= LEVELS[i].min) level = LEVELS[i];
+    }
+
+    const badgeEl = $('studentLevelBadge');
+    const nextEl = $('studentLevelNext');
+    const fillEl = $('studentLevelFill');
+    const rowEl = $('stickerRow');
+
+    if (badgeEl) badgeEl.textContent = level.label;
+    if (nextEl && fillEl) {
+      if (stars >= 50) {
+        nextEl.textContent = 'Max Level! 🎉';
+        fillEl.style.width = '100%';
+      } else {
+        const remaining = level.max - stars;
+        const pct = Math.max(8, Math.round(((stars - level.min) / (level.max - level.min)) * 100));
+        nextEl.textContent = `${remaining} ⭐ to next level`;
+        fillEl.style.width = `${pct}%`;
+      }
+    }
+
+    if (rowEl) {
+      rowEl.innerHTML = '';
+      STICKERS.forEach((s) => {
+        const unlocked = stars >= s.need;
+        const badge = document.createElement('span');
+        badge.className = 'sticker-badge ' + (unlocked ? 'unlocked' : 'locked');
+        badge.textContent = s.emoji;
+        badge.title = unlocked ? `Unlocked! ${s.title}` : `Locked — ${s.title}`;
+        badge.setAttribute('aria-label', badge.title);
+        rowEl.appendChild(badge);
+      });
+    }
+  }
+
+  // ==================== STUDENT RENDERING ====================
+  function renderStudentView() {
+    $('studentAvatar').textContent = state.student.avatar;
+    $('studentNickname').textContent = state.student.nickname;
+    $('studentWeekTitle').textContent = state.weekTitle || 'Weekly Spelling Words';
+    $('studentWordCount').textContent = `${state.words.length} ${state.words.length === 1 ? 'word' : 'words'}`;
+    $('starCount').textContent = String(state.student.stars);
+    $('streakCount').textContent = String(state.student.streak);
+    renderAdventureBar();
+
+    const hasWords = state.words.length > 0;
+    $('emptyWordsNotice').classList.toggle('hidden', hasWords);
+    $('gameGrid').classList.toggle('hidden', !hasWords);
+  }
+
+  function launchGame(gameId) {
+    if (state.words.length === 0) return;
+    $('studentHub').classList.add('hidden');
+    $('gameStage').classList.remove('hidden');
+
+    global.SpellGames.startGame(gameId, state.words, state.settings, {
+      onResult: (word, firstTryRight) => {
+        // Update anonymous word-level stats
+        const key = word.toLowerCase();
+        if (!state.wordStats[key]) {
+          state.wordStats[key] = { right: 0, attempts: 0 };
+        }
+        state.wordStats[key].attempts += 1;
+        if (firstTryRight) {
+          state.wordStats[key].right += 1;
+          state.student.stars += 2;
+          state.student.streak += 1;
+          showStarPopup(2);
+        } else {
+          state.student.stars += 1; // Still earn a star for finishing!
+          state.student.streak = 0;
+          showStarPopup(1);
+        }
+        saveStats();
+        saveStudent();
+        $('starCount').textContent = String(state.student.stars);
+        $('streakCount').textContent = String(state.student.streak);
+        renderAdventureBar();
+      },
+      onExit: () => {
+        exitGameToHub();
+      }
+    });
+  }
+
+  function exitGameToHub() {
+    $('gameStage').classList.add('hidden');
+    $('studentHub').classList.remove('hidden');
+    if ('speechSynthesis' in global) {
+      try { global.speechSynthesis.cancel(); } catch (_) {}
+    }
+  }
+
+  // ==================== TEACHER RENDERING ====================
+  function renderTeacherView() {
+    $('teacherGate').classList.toggle('hidden', state.teacherUnlocked);
+    $('teacherDashboard').classList.toggle('hidden', !state.teacherUnlocked);
+    $('adultResetBox').classList.add('hidden');
+
+    if (!state.teacherUnlocked) {
+      $('pinHint').classList.toggle('hidden', !global.SpellSafety.isDefaultPin());
+      setTimeout(() => $('pinInput').focus(), 80);
+      return;
+    }
+
+    $('weekTitleInput').value = state.weekTitle;
+    $('toggleProfanityFilter').checked = state.settings.profanityFilter;
+    $('toggleTTS').checked = state.settings.ttsEnabled;
+    $('toggleHints').checked = state.settings.allowHints;
+
+    renderTeacherWordList();
+    renderInsights();
+    updateShareLinkUI();
+  }
+
+  function renderTeacherWordList() {
+    const list = $('teacherWordList');
+    list.innerHTML = '';
+    $('teacherWordCount').textContent = String(state.words.length);
+
+    if (state.words.length === 0) {
+      const empty = document.createElement('li');
+      empty.className = 'small-muted';
+      empty.textContent = 'No words yet. Type, upload a file, or pick a Starter Pack above!';
+      list.appendChild(empty);
+      return;
+    }
+
+    state.words.forEach((item, idx) => {
+      const li = document.createElement('li');
+      li.className = 'word-item';
+
+      const main = document.createElement('div');
+      main.className = 'word-item-main';
+
+      const wordSpan = document.createElement('span');
+      wordSpan.className = 'word-item-word';
+      wordSpan.textContent = item.word;
+      main.appendChild(wordSpan);
+
+      if (item.hint) {
+        const hintSpan = document.createElement('span');
+        hintSpan.className = 'word-item-hint';
+        hintSpan.textContent = item.hint;
+        main.appendChild(hintSpan);
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'word-item-actions';
+
+      const btnHear = document.createElement('button');
+      btnHear.type = 'button';
+      btnHear.className = 'mini-icon-btn';
+      btnHear.title = 'Test pronunciation';
+      btnHear.textContent = '🔊';
+      btnHear.addEventListener('click', () => global.SpellAudio.speakWord(item.word));
+
+      const btnEditHint = document.createElement('button');
+      btnEditHint.type = 'button';
+      btnEditHint.className = 'mini-icon-btn';
+      btnEditHint.title = 'Add or edit hint';
+      btnEditHint.textContent = '💡';
+      btnEditHint.addEventListener('click', () => {
+        const nextHint = global.prompt(`Optional hint sentence for "${item.word}":`, item.hint || '');
+        if (nextHint !== null) {
+          const clean = global.SpellSafety.sanitizeHint(nextHint);
+          if (state.settings.profanityFilter && global.SpellSafety.containsBlockedWord(clean)) {
+            showTeacherFeedback('That hint contained a blocked word and was not saved.', true);
+            return;
+          }
+          state.words[idx].hint = clean;
+          saveWords();
+          renderTeacherWordList();
+        }
+      });
+
+      const btnDel = document.createElement('button');
+      btnDel.type = 'button';
+      btnDel.className = 'mini-icon-btn del';
+      btnDel.title = 'Remove word';
+      btnDel.textContent = '🗑️';
+      btnDel.addEventListener('click', () => {
+        state.words.splice(idx, 1);
+        saveWords();
+        renderTeacherWordList();
+      });
+
+      actions.appendChild(btnHear);
+      actions.appendChild(btnEditHint);
+      actions.appendChild(btnDel);
+
+      li.appendChild(main);
+      li.appendChild(actions);
+      list.appendChild(li);
+    });
+  }
+
+  function renderInsights() {
+    const box = $('insightsContent');
+    box.innerHTML = '';
+
+    const entries = Object.entries(state.wordStats).filter(([, v]) => v.attempts > 0);
+    if (entries.length === 0) {
+      const p = document.createElement('p');
+      p.className = 'small-muted';
+      p.textContent = 'No games played yet on this device. Once students play, tricky words will appear here.';
+      box.appendChild(p);
+      return;
+    }
+
+    // Sort by lowest accuracy first so teachers see which words need extra review
+    entries.sort((a, b) => (a[1].right / a[1].attempts) - (b[1].right / b[1].attempts));
+
+    entries.slice(0, 6).forEach(([word, stat]) => {
+      const pct = Math.round((stat.right / stat.attempts) * 100);
+      const row = document.createElement('div');
+      row.className = 'insight-row';
+
+      const left = document.createElement('span');
+      left.textContent = word;
+
+      const right = document.createElement('span');
+      right.textContent = `${pct}% (${stat.right}/${stat.attempts})`;
+      right.style.color = pct >= 80 ? '#059669' : '#ea580c';
+
+      row.appendChild(left);
+      row.appendChild(right);
+      box.appendChild(row);
+    });
+  }
+
+  function applyImportedWords(rawText, replaceAll) {
+    const { accepted, blocked } = global.SpellSafety.parseWordInput(
+      rawText,
+      state.settings.profanityFilter
+    );
+
+    if (accepted.length === 0 && blocked.length === 0) {
+      showTeacherFeedback('No valid words found. Please enter words with 2–28 letters.', true);
+      return;
+    }
+
+    if (replaceAll) {
+      state.words = accepted;
+    } else {
+      const existing = new Set(state.words.map((w) => w.word.toLowerCase()));
+      accepted.forEach((item) => {
+        if (!existing.has(item.word.toLowerCase())) {
+          state.words.push(item);
+          existing.add(item.word.toLowerCase());
+        }
+      });
+    }
+
+    saveWords();
+    renderTeacherWordList();
+
+    const wordLabel = accepted.length === 1 ? 'word' : 'words';
+    if (blocked.length > 0) {
+      showTeacherFeedback(
+        `Saved ${accepted.length} ${wordLabel}. Kid-safe filter skipped ${blocked.length} inappropriate ${blocked.length === 1 ? 'word' : 'words'}.`,
+        true
+      );
+    } else {
+      showTeacherFeedback(`Saved ${accepted.length} spelling ${wordLabel}! Ready for students to play.`, false);
+    }
+  }
+
+  function handleFileUpload(file) {
+    if (!file) return;
+    if (file.size > 200 * 1024) {
+      showTeacherFeedback('File is too large. Please upload a .txt or .csv file under 200 KB.', true);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      applyImportedWords(String(e.target.result || ''), true);
+    };
+    reader.readAsText(file);
+  }
+
+  function downloadTextFile(filename, content) {
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  // ==================== EVENT WIRING ====================
+  function bindEvents() {
+    // Top Nav: Student & Teacher buttons
+    $('btnStudentMode').addEventListener('click', () => switchMode('student'));
+    $('btnTeacherMode').addEventListener('click', () => switchMode('teacher'));
+    $('brandHome').addEventListener('click', () => switchMode('student'));
+    $('brandHome').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        switchMode('student');
+      }
+    });
+
+    // Utility controls
+    $('btnSoundToggle').addEventListener('click', () => {
+      state.settings.soundEnabled = !state.settings.soundEnabled;
+      global.SpellAudio.setSoundEnabled(state.settings.soundEnabled);
+      $('soundIcon').textContent = state.settings.soundEnabled ? '🔊' : '🔇';
+      $('btnSoundToggle').setAttribute('aria-pressed', String(state.settings.soundEnabled));
+      saveSettings();
+    });
+
+    $('btnDyslexiaToggle').addEventListener('click', () => {
+      state.settings.easyRead = !state.settings.easyRead;
+      document.body.classList.toggle('easy-read', state.settings.easyRead);
+      $('btnDyslexiaToggle').setAttribute('aria-pressed', String(state.settings.easyRead));
+      saveSettings();
+    });
+
+    // Privacy & Safety modal
+    const closeModal = () => $('safetyModal').classList.add('hidden');
+    $('btnSafetyInfo').addEventListener('click', () => $('safetyModal').classList.remove('hidden'));
+    $('btnCloseSafetyModal').addEventListener('click', closeModal);
+    $('btnCloseSafetyModalOk').addEventListener('click', closeModal);
+    $('safetyModal').addEventListener('click', (e) => {
+      if (e.target === $('safetyModal')) closeModal();
+    });
+
+    // Student Avatar & Safe Nickname
+    $('btnChangeAvatar').addEventListener('click', () => {
+      state.student.avatar = global.SpellSafety.nextAvatar(state.student.avatar);
+      saveStudent();
+      $('studentAvatar').textContent = state.student.avatar;
+      global.SpellAudio.playPop();
+    });
+
+    $('btnNewNickname').addEventListener('click', () => {
+      state.student.nickname = global.SpellSafety.randomSafeNickname();
+      saveStudent();
+      $('studentNickname').textContent = state.student.nickname;
+      global.SpellAudio.playPop();
+    });
+
+    // Game Cards
+    document.querySelectorAll('.game-card[data-game]').forEach((card) => {
+      card.addEventListener('click', () => {
+        global.SpellAudio.playPop();
+        launchGame(card.dataset.game);
+      });
+    });
+
+    $('btnBackToGames').addEventListener('click', exitGameToHub);
+
+    // Teacher PIN Gate
+    $('pinForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const entered = $('pinInput').value.trim();
+      if (global.SpellSafety.verifyPin(entered)) {
+        state.teacherUnlocked = true;
+        $('pinError').classList.add('hidden');
+        $('pinInput').value = '';
+        renderTeacherView();
+      } else {
+        $('pinError').textContent = 'Incorrect PIN. Please try again.';
+        $('pinError').classList.remove('hidden');
+        $('pinInput').select();
+      }
+    });
+
+    $('btnGateBackStudent').addEventListener('click', () => switchMode('student'));
+
+    // Adult Math Check PIN Reset
+    $('btnForgotPin').addEventListener('click', () => {
+      state.adultCheck = global.SpellSafety.createAdultCheck();
+      $('adultMathQuestion').textContent = state.adultCheck.question;
+      $('adultMathInput').value = '';
+      $('adultMathError').classList.add('hidden');
+      $('teacherGate').classList.add('hidden');
+      $('adultResetBox').classList.remove('hidden');
+      setTimeout(() => $('adultMathInput').focus(), 80);
+    });
+
+    $('btnCancelReset').addEventListener('click', () => {
+      $('adultResetBox').classList.add('hidden');
+      $('teacherGate').classList.remove('hidden');
+    });
+
+    $('adultMathForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = parseInt($('adultMathInput').value, 10);
+      if (state.adultCheck && val === state.adultCheck.answer) {
+        global.SpellSafety.resetPinToDefault();
+        state.teacherUnlocked = true;
+        renderTeacherView();
+        showTeacherFeedback('Teacher PIN has been reset to 1234. You can set a new PIN on the right.', false);
+      } else {
+        $('adultMathError').textContent = 'That answer wasn\'t right. Please try again.';
+        $('adultMathError').classList.remove('hidden');
+      }
+    });
+
+    // Lock & Go to Student
+    $('btnLockAndPlay').addEventListener('click', () => switchMode('student'));
+
+    // Week Title
+    $('weekTitleInput').addEventListener('input', (e) => {
+      state.weekTitle = global.SpellSafety.sanitizeHint(e.target.value).slice(0, 60);
+      saveWords();
+    });
+
+    // Upload Tabs
+    document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          const active = b.dataset.tab === target;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        document.querySelectorAll('.tab-panel').forEach((panel) => {
+          panel.classList.toggle('hidden', panel.id !== 'tab-' + target);
+        });
+      });
+    });
+
+    // Add / Replace Words
+    $('btnAddWords').addEventListener('click', () => {
+      applyImportedWords($('bulkWordsInput').value, false);
+      $('bulkWordsInput').value = '';
+    });
+
+    $('btnReplaceWords').addEventListener('click', () => {
+      applyImportedWords($('bulkWordsInput').value, true);
+      $('bulkWordsInput').value = '';
+    });
+
+    // File Upload & Drag/Drop
+    $('wordFileInput').addEventListener('change', (e) => {
+      handleFileUpload(e.target.files[0]);
+      e.target.value = '';
+    });
+
+    const dropzone = $('fileDropzone');
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleFileUpload(e.dataTransfer.files[0]);
+      }
+    });
+
+    $('btnDownloadTemplate').addEventListener('click', () => {
+      const sample = [
+        'word,hint',
+        'planet,Earth is a blue planet orbiting the sun.',
+        'rocket,The rocket zoomed into outer space.',
+        'bright,The stars look bright tonight.',
+        'garden,Flowers and vegetables grow in the garden.'
+      ].join('\n');
+      downloadTextFile('spelling-words-sample.csv', sample);
+    });
+
+    $('btnExportList').addEventListener('click', () => {
+      const rows = ['word,hint'].concat(
+        state.words.map((w) => `${w.word},${(w.hint || '').replace(/,/g, ';')}`)
+      );
+      downloadTextFile('weekly-spelling-words.csv', rows.join('\n'));
+    });
+
+    // Starter Packs
+    document.querySelectorAll('.preset-btn[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pack = STARTER_PACKS[btn.dataset.preset];
+        if (!pack) return;
+        state.weekTitle = pack.title;
+        state.words = pack.words.slice();
+        saveWords();
+        $('weekTitleInput').value = state.weekTitle;
+        renderTeacherWordList();
+        showTeacherFeedback(`Loaded "${pack.title}" (${pack.words.length} words)!`, false);
+      });
+    });
+
+    // Clear All Words
+    $('btnClearAllWords').addEventListener('click', () => {
+      if (state.words.length === 0) return;
+      if (global.confirm('Clear all spelling words from this week\'s list?')) {
+        state.words = [];
+        saveWords();
+        renderTeacherWordList();
+        showTeacherFeedback('Word list cleared.', false);
+      }
+    });
+
+    // Safety & Classroom Toggles
+    $('toggleProfanityFilter').addEventListener('change', (e) => {
+      state.settings.profanityFilter = e.target.checked;
+      saveSettings();
+    });
+
+    $('toggleTTS').addEventListener('change', (e) => {
+      state.settings.ttsEnabled = e.target.checked;
+      global.SpellAudio.setTTSEnabled(e.target.checked);
+      saveSettings();
+    });
+
+    $('toggleHints').addEventListener('change', (e) => {
+      state.settings.allowHints = e.target.checked;
+      saveSettings();
+    });
+
+    // Update Teacher PIN
+    $('btnSavePin').addEventListener('click', () => {
+      const newPin = $('newPinInput').value.trim();
+      if (!global.SpellSafety.isValidPinFormat(newPin)) {
+        $('pinUpdateMsg').textContent = 'Please enter exactly 4 digits (0–9).';
+        $('pinUpdateMsg').style.color = '#ef4444';
+        return;
+      }
+      global.SpellSafety.setPin(newPin);
+      $('newPinInput').value = '';
+      $('pinUpdateMsg').textContent = '✅ Teacher PIN updated!';
+      $('pinUpdateMsg').style.color = '#059669';
+    });
+
+    // Shareable Parent Link controls
+    $('btnCopyShareLink').addEventListener('click', () => {
+      const url = buildShareUrl();
+      const msg = $('shareCopyMsg');
+      const showCopied = () => {
+        msg.textContent = '✅ Link copied! Paste it into your weekly parent email.';
+        msg.style.color = '#047857';
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(showCopied).catch(() => {
+          $('shareLinkInput').select();
+          document.execCommand('copy');
+          showCopied();
+        });
+      } else {
+        $('shareLinkInput').select();
+        document.execCommand('copy');
+        showCopied();
+      }
+    });
+
+    $('btnDismissSharedNotice').addEventListener('click', () => {
+      $('sharedListNotice').classList.add('hidden');
+    });
+
+    global.addEventListener('hashchange', () => {
+      if (loadSharedListFromHash()) {
+        switchMode('student');
+      }
+    });
+
+    // Reset Device Practice Stats
+    $('btnResetStats').addEventListener('click', () => {
+      state.wordStats = {};
+      state.student.stars = 0;
+      state.student.streak = 0;
+      saveStats();
+      saveStudent();
+      renderInsights();
+      showTeacherFeedback('Device practice stats reset.', false);
+    });
+  }
+
+  // ==================== INIT ====================
+  function init() {
+    loadState();
+    loadSharedListFromHash();
+    $('soundIcon').textContent = state.settings.soundEnabled ? '🔊' : '🔇';
+    $('btnSoundToggle').setAttribute('aria-pressed', String(state.settings.soundEnabled));
+    $('btnDyslexiaToggle').setAttribute('aria-pressed', String(state.settings.easyRead));
+
+    bindEvents();
+    switchMode('student');
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})(window);
