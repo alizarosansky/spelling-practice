@@ -247,6 +247,10 @@
     }
   }
 
+  function strictEncode(str) {
+    return encodeURIComponent(str).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+  }
+
   // Compact, short URL hash format: #w=<title>~word1,word2,... (optional |hint)
   function encodeCompactShare(weekTitle, words, includeHints) {
     const cleanTitle = sanitizeHint(weekTitle || '').slice(0, 60);
@@ -255,13 +259,13 @@
       if (!w) return '';
       if (includeHints) {
         const h = sanitizeHint(item && item.hint ? item.hint : '');
-        if (h) return `${encodeURIComponent(w)}|${encodeURIComponent(h)}`;
+        if (h) return `${strictEncode(w)}|${strictEncode(h)}`;
       }
-      return encodeURIComponent(w);
+      return strictEncode(w);
     }).filter(Boolean);
 
     if (list.length === 0) return '';
-    const encodedTitle = encodeURIComponent(cleanTitle).replace(/%20/g, '+');
+    const encodedTitle = strictEncode(cleanTitle).replace(/%20/g, '+');
     return `${encodedTitle}~${list.join(',')}`;
   }
 

@@ -162,14 +162,14 @@
   }
 
   function loadSharedListFromHash() {
-    const hash = String(global.location.hash || '');
+    const combined = String(global.location.hash || '') + '&' + String(global.location.search || '').replace(/^\?/, '');
     let decoded = null;
 
-    const compactMatch = hash.match(/w=([^&]+)/);
+    const compactMatch = combined.match(/(?:^|[#&])w=([^&#]+)/);
     if (compactMatch) {
       decoded = global.SpellSafety.decodeCompactShare(compactMatch[1], state.settings.profanityFilter);
     } else {
-      const legacyMatch = hash.match(/list=([A-Za-z0-9\-_]+)/);
+      const legacyMatch = combined.match(/(?:^|[#&])list=([A-Za-z0-9\-_]+)/);
       if (legacyMatch) {
         decoded = global.SpellSafety.decodeShareList(legacyMatch[1], state.settings.profanityFilter);
       }
@@ -857,6 +857,53 @@
     // Shareable Parent Link controls
     $('toggleShareHints').addEventListener('change', updateShareLinkUI);
 
+    function fallbackCopyRichHtml(html) {
+      try {
+        const container = document.createElement('div');
+        container.innerHTML = html;
+        container.style.position = 'fixed';
+        container.style.left = '-9999px';
+        container.style.top = '0';
+        container.setAttribute('contenteditable', 'true');
+        document.body.appendChild(container);
+        const range = document.createRange();
+        range.selectNodeContents(container);
+        const sel = global.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        const ok = document.execCommand('copy');
+        sel.removeAllRanges();
+        container.remove();
+        return ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function fallbackCopyPlainText(text) {
+      try {
+        const input = $('shareLinkInput');
+        if (input && input.value === text) {
+          input.focus();
+          input.select();
+          input.setSelectionRange(0, text.length);
+          return document.execCommand('copy');
+        }
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
     $('btnCopyHyperlink').addEventListener('click', () => {
       const url = buildShareUrl();
       const title = state.weekTitle || 'This Week\'s Spelling Words';
@@ -872,20 +919,24 @@
         msg.style.color = '#047857';
       };
 
+      const runFallback = () => {
+        if (fallbackCopyRichHtml(html) || fallbackCopyPlainText(plain)) {
+          showCopied();
+        } else {
+          msg.textContent = 'Select the link box above and press Cmd+C / Ctrl+C to copy.';
+          msg.style.color = '#b45309';
+          $('shareLinkInput').select();
+        }
+      };
+
       if (navigator.clipboard && navigator.clipboard.write && typeof global.ClipboardItem === 'function') {
         const item = new global.ClipboardItem({
           'text/html': new Blob([html], { type: 'text/html' }),
           'text/plain': new Blob([plain], { type: 'text/plain' })
         });
-        navigator.clipboard.write([item]).then(showCopied).catch(() => {
-          navigator.clipboard.writeText(url).then(showCopied).catch(() => {});
-        });
-      } else if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(plain).then(showCopied).catch(() => {});
+        navigator.clipboard.write([item]).then(showCopied).catch(runFallback);
       } else {
-        $('shareLinkInput').select();
-        document.execCommand('copy');
-        showCopied();
+        runFallback();
       }
     });
 
@@ -897,16 +948,20 @@
         msg.style.color = '#047857';
       };
 
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(showCopied).catch(() => {
-          $('shareLinkInput').select();
-          document.execCommand('copy');
+      const runFallback = () => {
+        if (fallbackCopyPlainText(url)) {
           showCopied();
-        });
+        } else {
+          msg.textContent = 'Select the link box above and press Cmd+C / Ctrl+C to copy.';
+          msg.style.color = '#b45309';
+          $('shareLinkInput').select();
+        }
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(showCopied).catch(runFallback);
       } else {
-        $('shareLinkInput').select();
-        document.execCommand('copy');
-        showCopied();
+        runFallback();
       }
     });
 
