@@ -247,6 +247,55 @@
     }
   }
 
+  // Compact, short URL hash format: #w=<title>~word1,word2,... (optional |hint)
+  function encodeCompactShare(weekTitle, words, includeHints) {
+    const cleanTitle = sanitizeHint(weekTitle || '').slice(0, 60);
+    const list = (Array.isArray(words) ? words : []).slice(0, 60).map((item) => {
+      const w = sanitizeWord(item && item.word ? item.word : '');
+      if (!w) return '';
+      if (includeHints) {
+        const h = sanitizeHint(item && item.hint ? item.hint : '');
+        if (h) return `${encodeURIComponent(w)}|${encodeURIComponent(h)}`;
+      }
+      return encodeURIComponent(w);
+    }).filter(Boolean);
+
+    if (list.length === 0) return '';
+    const encodedTitle = encodeURIComponent(cleanTitle).replace(/%20/g, '+');
+    return `${encodedTitle}~${list.join(',')}`;
+  }
+
+  function decodeCompactShare(rawPayload, enableFilter) {
+    try {
+      if (!rawPayload || rawPayload.length > 12000) return null;
+      const tildeIdx = rawPayload.indexOf('~');
+      const titlePart = tildeIdx >= 0 ? rawPayload.slice(0, tildeIdx) : '';
+      const wordsPart = tildeIdx >= 0 ? rawPayload.slice(tildeIdx + 1) : rawPayload;
+
+      const title = sanitizeHint(decodeURIComponent(titlePart.replace(/\+/g, ' '))).slice(0, 60) || 'Weekly Spelling Words';
+      const seen = new Set();
+      const words = [];
+
+      wordsPart.split(',').slice(0, 60).forEach((chunk) => {
+        if (!chunk) return;
+        const pipeIdx = chunk.indexOf('|');
+        const rawW = pipeIdx >= 0 ? chunk.slice(0, pipeIdx) : chunk;
+        const rawH = pipeIdx >= 0 ? chunk.slice(pipeIdx + 1) : '';
+        const word = sanitizeWord(decodeURIComponent(rawW.replace(/\+/g, ' ')));
+        const hint = sanitizeHint(decodeURIComponent(rawH.replace(/\+/g, ' ')));
+        if (!word || seen.has(word)) return;
+        if (enableFilter && (containsBlockedWord(word) || containsBlockedWord(hint))) return;
+        seen.add(word);
+        words.push({ word, hint });
+      });
+
+      if (words.length === 0) return null;
+      return { title, words };
+    } catch (_) {
+      return null;
+    }
+  }
+
   global.SpellSafety = {
     SAFE_AVATARS,
     storageGet,
@@ -264,6 +313,8 @@
     randomSafeNickname,
     nextAvatar,
     encodeShareList,
-    decodeShareList
+    decodeShareList,
+    encodeCompactShare,
+    decodeCompactShare
   };
 })(window);

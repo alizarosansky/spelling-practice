@@ -358,13 +358,18 @@
                 <h2>📧 Share This Week's Link</h2>
                 <span class="badge-safe">Pre-Loaded</span>
               </div>
-              <p class="small-muted">Email this link to parents — when they click it, this week's spelling words load automatically and are ready to play!</p>
+              <p class="small-muted">Paste a clean clickable link into your parent email — this week's spelling words load automatically!</p>
               <div class="share-url-wrap">
                 <label for="shareLinkInput" class="sr-only">Shareable Parent Link</label>
                 <input id="shareLinkInput" type="text" class="text-input share-url-input" readonly>
               </div>
+              <label class="small-muted" style="display: flex; align-items: center; gap: 8px; margin-top: 8px; cursor: pointer;">
+                <input id="toggleShareHints" type="checkbox">
+                <span>Include custom hint sentences in link (makes URL longer)</span>
+              </label>
               <div class="action-row" style="margin-top: 10px;">
-                <button id="btnCopyShareLink" class="btn btn-primary btn-sm" type="button">📋 Copy Parent Link</button>
+                <button id="btnCopyHyperlink" class="btn btn-primary btn-sm" type="button">📋 Copy Email Hyperlink</button>
+                <button id="btnCopyShareLink" class="btn btn-secondary btn-sm" type="button">🔗 Copy Short URL</button>
                 <a id="btnEmailParents" class="btn btn-success btn-sm" href="#" style="text-decoration: none;">✉️ Email Parents</a>
               </div>
               <p id="shareCopyMsg" class="small-muted" style="margin-top: 8px;"></p>

@@ -132,8 +132,9 @@
   function buildShareUrl() {
     const base = global.location.href.split('#')[0].split('?')[0];
     if (!state.words || state.words.length === 0) return base;
-    const encoded = global.SpellSafety.encodeShareList(state.weekTitle, state.words);
-    return encoded ? `${base}#list=${encoded}` : base;
+    const includeHints = Boolean($('toggleShareHints') && $('toggleShareHints').checked);
+    const compact = global.SpellSafety.encodeCompactShare(state.weekTitle, state.words, includeHints);
+    return compact ? `${base}#w=${compact}` : base;
   }
 
   function updateShareLinkUI() {
@@ -162,10 +163,18 @@
 
   function loadSharedListFromHash() {
     const hash = String(global.location.hash || '');
-    const match = hash.match(/list=([A-Za-z0-9\-_]+)/);
-    if (!match) return false;
+    let decoded = null;
 
-    const decoded = global.SpellSafety.decodeShareList(match[1], state.settings.profanityFilter);
+    const compactMatch = hash.match(/w=([^&]+)/);
+    if (compactMatch) {
+      decoded = global.SpellSafety.decodeCompactShare(compactMatch[1], state.settings.profanityFilter);
+    } else {
+      const legacyMatch = hash.match(/list=([A-Za-z0-9\-_]+)/);
+      if (legacyMatch) {
+        decoded = global.SpellSafety.decodeShareList(legacyMatch[1], state.settings.profanityFilter);
+      }
+    }
+
     if (!decoded) return false;
 
     state.weekTitle = decoded.title;
@@ -846,11 +855,45 @@
     });
 
     // Shareable Parent Link controls
+    $('toggleShareHints').addEventListener('change', updateShareLinkUI);
+
+    $('btnCopyHyperlink').addEventListener('click', () => {
+      const url = buildShareUrl();
+      const title = state.weekTitle || 'This Week\'s Spelling Words';
+      const linkText = `✨ Click here to practice ${title} Spelling Games!`;
+      const safeHref = url.replace(/"/g, '&quot;');
+      const safeText = linkText.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const html = `<a href="${safeHref}">${safeText}</a>`;
+      const plain = `${linkText} ${url}`;
+      const msg = $('shareCopyMsg');
+
+      const showCopied = () => {
+        msg.textContent = '✅ Clean hyperlink copied! Paste into Gmail, Apple Mail, or Outlook.';
+        msg.style.color = '#047857';
+      };
+
+      if (navigator.clipboard && navigator.clipboard.write && typeof global.ClipboardItem === 'function') {
+        const item = new global.ClipboardItem({
+          'text/html': new Blob([html], { type: 'text/html' }),
+          'text/plain': new Blob([plain], { type: 'text/plain' })
+        });
+        navigator.clipboard.write([item]).then(showCopied).catch(() => {
+          navigator.clipboard.writeText(url).then(showCopied).catch(() => {});
+        });
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(plain).then(showCopied).catch(() => {});
+      } else {
+        $('shareLinkInput').select();
+        document.execCommand('copy');
+        showCopied();
+      }
+    });
+
     $('btnCopyShareLink').addEventListener('click', () => {
       const url = buildShareUrl();
       const msg = $('shareCopyMsg');
       const showCopied = () => {
-        msg.textContent = '✅ Link copied! Paste it into your weekly parent email.';
+        msg.textContent = '✅ Short URL copied!';
         msg.style.color = '#047857';
       };
 
