@@ -540,6 +540,62 @@
     URL.revokeObjectURL(url);
   }
 
+  function openSpellingListModal() {
+    const subtitle = $('spellingListModalSubtitle');
+    const listEl = $('spellingListModalItems');
+    if (!listEl) return;
+
+    const count = state.words.length;
+    subtitle.textContent = `${state.weekTitle || 'Weekly Spelling Words'} • ${count} ${count === 1 ? 'word' : 'words'}`;
+    listEl.innerHTML = '';
+
+    if (count === 0) {
+      const li = document.createElement('li');
+      li.className = 'small-muted';
+      li.textContent = 'No spelling words have been added yet.';
+      listEl.appendChild(li);
+    } else {
+      state.words.forEach((item, idx) => {
+        const li = document.createElement('li');
+        li.className = 'public-word-item';
+
+        const left = document.createElement('div');
+        left.className = 'public-word-left';
+
+        const num = document.createElement('span');
+        num.className = 'public-word-num';
+        num.textContent = `${idx + 1}.`;
+        left.appendChild(num);
+
+        const word = document.createElement('span');
+        word.className = 'public-word-text';
+        word.textContent = item.word;
+        left.appendChild(word);
+
+        if (item.hint) {
+          const hint = document.createElement('span');
+          hint.className = 'public-word-hint';
+          hint.textContent = `— ${item.hint}`;
+          left.appendChild(hint);
+        }
+
+        const btnHear = document.createElement('button');
+        btnHear.type = 'button';
+        btnHear.className = 'mini-icon-btn';
+        btnHear.title = `Hear "${item.word}"`;
+        btnHear.setAttribute('aria-label', `Hear ${item.word}`);
+        btnHear.textContent = '🔊';
+        btnHear.addEventListener('click', () => global.SpellAudio.speakWord(item.word));
+
+        li.appendChild(left);
+        li.appendChild(btnHear);
+        listEl.appendChild(li);
+      });
+    }
+
+    $('spellingListModal').classList.remove('hidden');
+  }
+
   // ==================== EVENT WIRING ====================
   function bindEvents() {
     // Top Nav: Student & Teacher buttons
@@ -567,6 +623,15 @@
       document.body.classList.toggle('easy-read', state.settings.easyRead);
       $('btnDyslexiaToggle').setAttribute('aria-pressed', String(state.settings.easyRead));
       saveSettings();
+    });
+
+    // Spelling List Modal
+    const closeListModal = () => $('spellingListModal').classList.add('hidden');
+    $('btnSpellingList').addEventListener('click', openSpellingListModal);
+    $('btnCloseListModal').addEventListener('click', closeListModal);
+    $('btnCloseListModalOk').addEventListener('click', closeListModal);
+    $('spellingListModal').addEventListener('click', (e) => {
+      if (e.target === $('spellingListModal')) closeListModal();
     });
 
     // Privacy & Safety modal

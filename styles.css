@@ -314,6 +314,17 @@ button, input, textarea {
   color: var(--purple-dark);
 }
 
+.list-pill {
+  background: var(--yellow-soft);
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.list-pill:hover {
+  background: #fde68a;
+  border-color: #f59e0b;
+}
+
 .safety-pill {
   background: var(--green-soft);
   border-color: #6ee7b7;
@@ -1957,6 +1968,53 @@ button, input, textarea {
   flex-direction: column;
   gap: 10px;
   color: var(--text);
+}
+
+.public-word-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.public-word-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--surface-soft);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+}
+
+.public-word-left {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.public-word-num {
+  font-size: 0.85rem;
+  font-weight: 900;
+  color: var(--text-muted);
+  min-width: 22px;
+}
+
+.public-word-text {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: var(--text);
+}
+
+.public-word-hint {
+  font-size: 0.86rem;
+  color: var(--text-muted);
 }
 
 .modal-footer {
