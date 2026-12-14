@@ -70,11 +70,39 @@
     { emoji: '👑', title: 'Spelling Champ (Earn 50 stars)', need: 50 }
   ];
 
+  const SHOP_ITEMS = {
+    hats: [
+      { id: 'hat-none', name: 'No Hat', icon: '✨', value: '', cost: 0 },
+      { id: 'hat-bow', name: 'Pink Bow', icon: '🎀', value: '🎀', cost: 4 },
+      { id: 'hat-shades', name: 'Cool Shades', icon: '🕶️', value: '🕶️', cost: 4 },
+      { id: 'hat-cowboy', name: 'Cowboy Hat', icon: '🤠', value: '🤠', cost: 5 },
+      { id: 'hat-crown', name: 'Gold Crown', icon: '👑', value: '👑', cost: 6 },
+      { id: 'hat-tophat', name: 'Magic Hat', icon: '🎩', value: '🎩', cost: 6 },
+      { id: 'hat-grad', name: 'Smart Cap', icon: '🎓', value: '🎓', cost: 8 }
+    ],
+    buddies: [
+      { id: 'buddy-trex', name: 'T-Rex', icon: '🦖', value: '🦖', cost: 6 },
+      { id: 'buddy-dragon', name: 'Dragon', icon: '🐉', value: '🐉', cost: 8 },
+      { id: 'buddy-robot', name: 'Robot', icon: '🤖', value: '🤖', cost: 8 },
+      { id: 'buddy-mermaid', name: 'Mermaid', icon: '🧜‍♀️', value: '🧜‍♀️', cost: 10 },
+      { id: 'buddy-alien', name: 'Space Alien', icon: '👾', value: '👾', cost: 10 },
+      { id: 'buddy-hero', name: 'Superhero', icon: '🦸', value: '🦸', cost: 12 }
+    ],
+    themes: [
+      { id: 'theme-default', name: 'Rainbow Sky', icon: '🌈', value: '', cost: 0 },
+      { id: 'theme-ocean', name: 'Ocean Splash', icon: '🌊', value: 'theme-ocean', cost: 8 },
+      { id: 'theme-candy', name: 'Candy Land', icon: '🍬', value: 'theme-candy', cost: 8 },
+      { id: 'theme-jungle', name: 'Dino Jungle', icon: '🌲', value: 'theme-jungle', cost: 10 },
+      { id: 'theme-space', name: 'Outer Space', icon: '🚀', value: 'theme-space', cost: 10 }
+    ]
+  };
+
   // ==================== STATE ====================
   const state = {
     mode: 'student', // 'student' | 'teacher'
     teacherUnlocked: false,
     adultCheck: null,
+    activeShopTab: 'hats',
     weekTitle: '',
     words: [],
     settings: {
@@ -88,7 +116,11 @@
       avatar: '🦊',
       nickname: 'Cosmic Fox',
       stars: 0,
-      streak: 0
+      totalStars: 0,
+      streak: 0,
+      hat: '',
+      theme: '',
+      owned: ['hat-none', 'theme-default']
     },
     // Anonymous word-level stats only (zero PII)
     wordStats: {} // { [word]: { right: number, attempts: number } }
@@ -113,14 +145,25 @@
       avatar: S.SAFE_AVATARS[0],
       nickname: S.randomSafeNickname(),
       stars: 0,
-      streak: 0
+      totalStars: 0,
+      streak: 0,
+      hat: '',
+      theme: '',
+      owned: ['hat-none', 'theme-default']
     }));
+    if (typeof state.student.totalStars !== 'number' || state.student.totalStars < state.student.stars) {
+      state.student.totalStars = state.student.stars || 0;
+    }
+    if (!Array.isArray(state.student.owned)) {
+      state.student.owned = ['hat-none', 'theme-default'];
+    }
     state.wordStats = S.storageGet('word_stats', {});
 
     // Apply audio & display settings
     global.SpellAudio.setSoundEnabled(state.settings.soundEnabled);
     global.SpellAudio.setTTSEnabled(state.settings.ttsEnabled);
     document.body.classList.toggle('easy-read', Boolean(state.settings.easyRead));
+    applyStudentTheme();
   }
 
   function saveWords() {
@@ -255,8 +298,15 @@
     setTimeout(() => pop.remove(), 1100);
   }
 
+  function applyStudentTheme() {
+    document.body.classList.remove('theme-space', 'theme-ocean', 'theme-candy', 'theme-jungle');
+    if (state.student.theme) {
+      document.body.classList.add(state.student.theme);
+    }
+  }
+
   function renderAdventureBar() {
-    const stars = state.student.stars || 0;
+    const stars = Math.max(state.student.totalStars || 0, state.student.stars || 0);
     let level = LEVELS[0];
     for (let i = 0; i < LEVELS.length; i++) {
       if (stars >= LEVELS[i].min) level = LEVELS[i];
@@ -297,6 +347,11 @@
   // ==================== STUDENT RENDERING ====================
   function renderStudentView() {
     $('studentAvatar').textContent = state.student.avatar;
+    const hatEl = $('studentHat');
+    if (hatEl) {
+      hatEl.textContent = state.student.hat || '';
+      hatEl.classList.toggle('hidden', !state.student.hat);
+    }
     $('studentNickname').textContent = state.student.nickname;
     $('studentWeekTitle').textContent = state.weekTitle || 'Weekly Spelling Words';
     $('studentWordCount').textContent = `${state.words.length} ${state.words.length === 1 ? 'word' : 'words'}`;
@@ -307,6 +362,98 @@
     const hasWords = state.words.length > 0;
     $('emptyWordsNotice').classList.toggle('hidden', hasWords);
     $('gameGrid').classList.toggle('hidden', !hasWords);
+  }
+
+  // ==================== STAR SHOP ====================
+  function isShopItemEquipped(category, item) {
+    if (category === 'hats') return (state.student.hat || '') === item.value;
+    if (category === 'buddies') return state.student.avatar === item.value;
+    if (category === 'themes') return (state.student.theme || '') === item.value;
+    return false;
+  }
+
+  function equipShopItem(category, item) {
+    if (category === 'hats') state.student.hat = item.value;
+    if (category === 'buddies') state.student.avatar = item.value;
+    if (category === 'themes') {
+      state.student.theme = item.value;
+      applyStudentTheme();
+    }
+    saveStudent();
+    renderStudentView();
+  }
+
+  function renderStarShop(feedbackMsg) {
+    const balEl = $('shopStarBalance');
+    const msgEl = $('shopMessage');
+    const grid = $('shopGrid');
+    if (!grid) return;
+
+    if (balEl) balEl.textContent = `${state.student.stars} ⭐`;
+    if (msgEl && feedbackMsg !== undefined) msgEl.textContent = feedbackMsg;
+
+    const category = state.activeShopTab || 'hats';
+    const items = SHOP_ITEMS[category] || [];
+    grid.innerHTML = '';
+
+    items.forEach((item) => {
+      const owned = item.cost === 0 || state.student.owned.includes(item.id);
+      const equipped = isShopItemEquipped(category, item);
+
+      const card = document.createElement('div');
+      card.className = 'shop-item' + (equipped ? ' equipped' : '');
+
+      const icon = document.createElement('div');
+      icon.className = 'shop-item-icon';
+      icon.textContent = item.icon;
+
+      const name = document.createElement('div');
+      name.className = 'shop-item-name';
+      name.textContent = item.name;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+
+      if (equipped) {
+        btn.className = 'shop-item-btn equipped';
+        btn.textContent = 'Equipped ✓';
+        btn.disabled = true;
+      } else if (owned) {
+        btn.className = 'shop-item-btn equip';
+        btn.textContent = 'Equip';
+        btn.addEventListener('click', () => {
+          global.SpellAudio.playPop();
+          equipShopItem(category, item);
+          renderStarShop(`Equipped ${item.name}!`);
+        });
+      } else {
+        btn.className = 'shop-item-btn buy';
+        btn.textContent = `Buy • ${item.cost} ⭐`;
+        btn.disabled = state.student.stars < item.cost;
+        btn.addEventListener('click', () => {
+          if (state.student.stars < item.cost) return;
+          state.student.stars -= item.cost;
+          if (!state.student.owned.includes(item.id)) {
+            state.student.owned.push(item.id);
+          }
+          equipShopItem(category, item);
+          global.SpellAudio.playFanfare();
+          global.SpellGames.launchConfetti();
+          renderStarShop(`🎉 Unlocked ${item.name}!`);
+        });
+      }
+
+      card.appendChild(icon);
+      card.appendChild(name);
+      card.appendChild(btn);
+      grid.appendChild(card);
+    });
+  }
+
+  function openStarShop() {
+    global.SpellAudio.playPop();
+    renderStarShop('');
+    $('starShopModal').classList.remove('hidden');
   }
 
   function launchGame(gameId) {
@@ -325,10 +472,12 @@
         if (firstTryRight) {
           state.wordStats[key].right += 1;
           state.student.stars += 2;
+          state.student.totalStars = (state.student.totalStars || 0) + 2;
           state.student.streak += 1;
           showStarPopup(2);
         } else {
           state.student.stars += 1; // Still earn a star for finishing!
+          state.student.totalStars = (state.student.totalStars || 0) + 1;
           state.student.streak = 0;
           showStarPopup(1);
         }
@@ -635,6 +784,28 @@
       document.body.classList.toggle('easy-read', state.settings.easyRead);
       $('btnDyslexiaToggle').setAttribute('aria-pressed', String(state.settings.easyRead));
       saveSettings();
+    });
+
+    // Star Shop Modal
+    const closeShopModal = () => $('starShopModal').classList.add('hidden');
+    if ($('btnOpenShop')) $('btnOpenShop').addEventListener('click', openStarShop);
+    if ($('btnCloseShopModal')) $('btnCloseShopModal').addEventListener('click', closeShopModal);
+    if ($('btnCloseShopModalOk')) $('btnCloseShopModalOk').addEventListener('click', closeShopModal);
+    if ($('starShopModal')) {
+      $('starShopModal').addEventListener('click', (e) => {
+        if (e.target === $('starShopModal')) closeShopModal();
+      });
+    }
+    document.querySelectorAll('.shop-tab[data-shop-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeShopTab = btn.dataset.shopTab;
+        document.querySelectorAll('.shop-tab').forEach((b) => {
+          const active = b.dataset.shopTab === state.activeShopTab;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        renderStarShop('');
+      });
     });
 
     // Spelling List Modal
@@ -982,7 +1153,12 @@
     $('btnResetStats').addEventListener('click', () => {
       state.wordStats = {};
       state.student.stars = 0;
+      state.student.totalStars = 0;
       state.student.streak = 0;
+      state.student.hat = '';
+      state.student.theme = '';
+      state.student.owned = ['hat-none', 'theme-default'];
+      applyStudentTheme();
       saveStats();
       saveStudent();
       renderInsights();

@@ -74,6 +74,7 @@
       <div class="student-banner">
         <div class="student-profile">
           <button id="btnChangeAvatar" class="avatar-btn" type="button" title="Pick a fun animal buddy">
+            <span id="studentHat" class="avatar-hat hidden" aria-hidden="true"></span>
             <span id="studentAvatar" class="avatar-emoji">🦊</span>
           </button>
           <div>
@@ -91,7 +92,7 @@
         </div>
 
         <div class="student-stats">
-          <div class="stat-chip stars-chip" aria-label="Stars earned">
+          <div class="stat-chip stars-chip" aria-label="Stars to spend">
             <span class="chip-icon" aria-hidden="true">⭐</span>
             <span id="starCount">0</span>
             <span class="stat-label">Stars</span>
@@ -101,6 +102,10 @@
             <span id="streakCount">0</span>
             <span class="stat-label">Streak</span>
           </div>
+          <button id="btnOpenShop" class="shop-open-btn" type="button" title="Spend your stars in the Star Shop!">
+            <span aria-hidden="true">🛍️</span>
+            <span>Star Shop</span>
+          </button>
         </div>
       </div>
 
@@ -445,6 +450,38 @@
       </div>
     </section>
   </main>
+
+  <!-- Star Shop Modal -->
+  <div id="starShopModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="starShopTitle">
+    <div class="modal-card shop-modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="starShopTitle">🛍️ Star Shop</h2>
+          <p class="small-muted">Spend your stars on fun hats, rare buddies, and colorful themes! (Your Level &amp; Stickers stay safe!)</p>
+        </div>
+        <button id="btnCloseShopModal" class="icon-close" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="shop-balance-bar">
+        <span>Your Stars: <strong id="shopStarBalance">0 ⭐</strong></span>
+        <span id="shopMessage" class="shop-msg"></span>
+      </div>
+
+      <div class="upload-tabs" role="tablist" aria-label="Star Shop categories">
+        <button class="tab-btn shop-tab active" data-shop-tab="hats" type="button" role="tab" aria-selected="true">👑 Hats</button>
+        <button class="tab-btn shop-tab" data-shop-tab="buddies" type="button" role="tab" aria-selected="false">🦖 Rare Buddies</button>
+        <button class="tab-btn shop-tab" data-shop-tab="themes" type="button" role="tab" aria-selected="false">🎨 Themes</button>
+      </div>
+
+      <div id="shopGrid" class="shop-grid">
+        <!-- Populated by js/app.js -->
+      </div>
+
+      <div class="modal-footer">
+        <button id="btnCloseShopModalOk" class="btn btn-primary" type="button">Done Shopping</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Weekly Spelling List Modal -->
   <div id="spellingListModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="spellingListModalTitle">

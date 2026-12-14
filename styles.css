@@ -81,6 +81,44 @@ body {
   overflow-x: hidden;
 }
 
+/* Purchasable Student Arcade Themes */
+body.theme-space {
+  background:
+    radial-gradient(circle at 18% 15%, #6366f1 0%, transparent 38%),
+    radial-gradient(circle at 82% 20%, #a855f7 0%, transparent 36%),
+    radial-gradient(circle at 50% 85%, #0ea5e9 0%, transparent 40%),
+    #1e1b4b;
+}
+
+body.theme-space .section-heading h1,
+body.theme-space .section-heading p {
+  color: #ffffff;
+}
+
+body.theme-ocean {
+  background:
+    radial-gradient(circle at 15% 15%, #67e8f9 0%, transparent 38%),
+    radial-gradient(circle at 85% 20%, #93c5fd 0%, transparent 38%),
+    radial-gradient(circle at 50% 90%, #5eead4 0%, transparent 42%),
+    #e0f7fa;
+}
+
+body.theme-candy {
+  background:
+    radial-gradient(circle at 15% 15%, #fbcfe8 0%, transparent 40%),
+    radial-gradient(circle at 85% 18%, #ddd6fe 0%, transparent 40%),
+    radial-gradient(circle at 50% 88%, #fef08a 0%, transparent 40%),
+    #fdf2f8;
+}
+
+body.theme-jungle {
+  background:
+    radial-gradient(circle at 15% 15%, #86efac 0%, transparent 40%),
+    radial-gradient(circle at 85% 20%, #fde047 0%, transparent 38%),
+    radial-gradient(circle at 50% 88%, #6ee7b7 0%, transparent 42%),
+    #ecfdf5;
+}
+
 button, input, textarea {
   font-family: inherit;
 }
@@ -503,6 +541,7 @@ button, input, textarea {
 }
 
 .avatar-btn {
+  position: relative;
   width: 68px;
   height: 68px;
   border-radius: 50%;
@@ -514,6 +553,17 @@ button, input, textarea {
   cursor: pointer;
   box-shadow: 0 5px 0 #d97706, 0 8px 16px rgba(245, 158, 11, 0.25);
   transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.avatar-hat {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-6deg);
+  font-size: 1.65rem;
+  line-height: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.22));
 }
 
 .avatar-btn:hover {
@@ -555,6 +605,137 @@ button, input, textarea {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
+}
+
+.shop-open-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 18px;
+  border-radius: 20px;
+  border: 2.5px solid #c084fc;
+  border-bottom-width: 5px;
+  background: linear-gradient(180deg, #a855f7, #7c3aed);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 6px 14px rgba(124, 58, 237, 0.28);
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.shop-open-btn:hover {
+  transform: translateY(-3px) scale(1.03);
+}
+
+.shop-open-btn:active {
+  transform: translateY(2px);
+}
+
+/* Star Shop Modal */
+.shop-modal-card {
+  max-width: 650px;
+  border-color: #c4b5fd;
+}
+
+.shop-balance-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--yellow-soft);
+  border: 2px solid #fcd34d;
+  border-radius: 16px;
+  padding: 10px 16px;
+  margin-bottom: 14px;
+  font-weight: 800;
+  color: #92400e;
+}
+
+.shop-msg {
+  font-size: 0.88rem;
+  color: var(--green-dark);
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 4px 2px;
+}
+
+.shop-item {
+  background: var(--surface-soft);
+  border: 2.5px solid var(--border);
+  border-bottom-width: 5px;
+  border-radius: 20px;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.shop-item.equipped {
+  background: var(--green-soft);
+  border-color: var(--green);
+}
+
+.shop-item-icon {
+  font-size: 2.3rem;
+  line-height: 1.1;
+}
+
+.shop-item-name {
+  font-weight: 900;
+  font-size: 0.94rem;
+}
+
+.shop-item-btn {
+  margin-top: 4px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 12px;
+  border: none;
+  font-size: 0.84rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.shop-item-btn.buy {
+  background: linear-gradient(180deg, #fbbf24, #f59e0b);
+  color: #78350f;
+  box-shadow: 0 3px 0 #d97706;
+}
+
+.shop-item-btn.buy:disabled {
+  background: #e2e8f0;
+  color: #94a3b8;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.shop-item-btn.equip {
+  background: linear-gradient(180deg, #38bdf8, #2563eb);
+  color: #ffffff;
+  box-shadow: 0 3px 0 #1d4ed8;
+}
+
+.shop-item-btn.equipped {
+  background: var(--green);
+  color: #ffffff;
+  cursor: default;
+}
+
+@media (max-width: 600px) {
+  .shop-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 .stat-chip {
