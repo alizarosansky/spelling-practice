@@ -171,8 +171,11 @@
     return null;
   }
 
+  const PUBLIC_SITE_URL = 'https://alizarosansky.github.io/spelling-practice/';
+
   function buildShareUrl() {
-    const base = global.location.href.split('#')[0].split('?')[0];
+    const isLocal = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(global.location.hostname) || global.location.protocol === 'file:';
+    const base = isLocal ? PUBLIC_SITE_URL : global.location.href.split('#')[0].split('?')[0];
     if (!state.words || state.words.length === 0) return base;
 
     const matchedId = findMatchingCatalogLessonId();
