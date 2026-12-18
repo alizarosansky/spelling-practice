@@ -95,8 +95,14 @@
     return filtered.slice(0, 3);
   }
 
-  // Lightweight pure-canvas confetti celebration
-  function launchConfetti() {
+  // Lightweight pure-canvas confetti celebration (supports custom emoji styles!)
+  let activeConfettiEmojis = null;
+
+  function setConfettiStyle(emojis) {
+    activeConfettiEmojis = Array.isArray(emojis) && emojis.length > 0 ? emojis : null;
+  }
+
+  function launchConfetti(overrideEmojis) {
     const canvas = document.getElementById('confettiCanvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -105,18 +111,24 @@
     canvas.width = global.innerWidth;
     canvas.height = global.innerHeight;
 
+    const emojis = Array.isArray(overrideEmojis) && overrideEmojis.length > 0
+      ? overrideEmojis
+      : activeConfettiEmojis;
+
     const pieces = [];
     const colors = ['#3b82f6', '#f97316', '#ec4899', '#10b981', '#f59e0b', '#8b5cf6'];
-    for (let i = 0; i < 85; i++) {
+    const count = emojis ? 55 : 85;
+    for (let i = 0; i < count; i++) {
       pieces.push({
         x: Math.random() * canvas.width,
-        y: -20 - Math.random() * 140,
-        size: 7 + Math.random() * 7,
+        y: -20 - Math.random() * 160,
+        size: emojis ? 22 + Math.random() * 14 : 7 + Math.random() * 7,
         vx: (Math.random() - 0.5) * 4,
         vy: 3 + Math.random() * 5,
         rot: Math.random() * 360,
-        vrot: (Math.random() - 0.5) * 12,
-        color: colors[i % colors.length]
+        vrot: (Math.random() - 0.5) * 10,
+        color: colors[i % colors.length],
+        emoji: emojis ? emojis[i % emojis.length] : null
       });
     }
 
@@ -131,11 +143,18 @@
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate((p.rot * Math.PI) / 180);
-        ctx.fillStyle = p.color;
-        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        if (p.emoji) {
+          ctx.font = `${Math.round(p.size)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(p.emoji, 0, 0);
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        }
         ctx.restore();
       });
-      if (frame < 110) {
+      if (frame < 115) {
         global.requestAnimationFrame(tick);
       } else {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -652,6 +671,7 @@
 
   global.SpellGames = {
     startGame,
-    launchConfetti
+    launchConfetti,
+    setConfettiStyle
   };
 })(window);

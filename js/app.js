@@ -79,9 +79,18 @@
       { id: 'hat-crown', name: 'Gold Crown', icon: '👑', value: '👑', cost: 6 },
       { id: 'hat-tophat', name: 'Magic Hat', icon: '🎩', value: '🎩', cost: 6 },
       { id: 'hat-grad', name: 'Smart Cap', icon: '🎓', value: '🎓', cost: 8 },
-      { id: 'hat-diamond', name: 'Diamond Gem', icon: '💎', value: '💎', cost: 35, legendary: true },
-      { id: 'hat-lightning', name: 'Lightning Crown', icon: '⚡', value: '⚡', cost: 60, legendary: true },
-      { id: 'hat-trophy', name: 'Grand Trophy', icon: '🏆', value: '🏆', cost: 100, legendary: true }
+      { id: 'hat-cap', name: 'Baseball Cap', icon: '🧢', value: '🧢', cost: 12 },
+      { id: 'hat-headphones', name: 'DJ Headphones', icon: '🎧', value: '🎧', cost: 15 },
+      { id: 'hat-flower', name: 'Flower Crown', icon: '🌸', value: '🌸', cost: 18 },
+      { id: 'hat-party', name: 'Party Hat', icon: '🥳', value: '🥳', cost: 20 },
+      { id: 'hat-butterfly', name: 'Butterfly Clip', icon: '🦋', value: '🦋', cost: 25 },
+      { id: 'hat-diamond', name: 'Diamond Gem', icon: '💎', value: '💎', cost: 35, tier: 'mega' },
+      { id: 'hat-flame', name: 'Flame Crown', icon: '🔥', value: '🔥', cost: 50, tier: 'mega' },
+      { id: 'hat-lightning', name: 'Lightning Crown', icon: '⚡', value: '⚡', cost: 60, tier: 'mega' },
+      { id: 'hat-rainbow', name: 'Rainbow Halo', icon: '🌈', value: '🌈', cost: 85, tier: 'mega' },
+      { id: 'hat-trophy', name: 'Grand Trophy', icon: '🏆', value: '🏆', cost: 100, tier: 'mega' },
+      { id: 'hat-ufo', name: 'Mini UFO', icon: '🛸', value: '🛸', cost: 150, tier: 'mega' },
+      { id: 'hat-galaxy', name: 'Galaxy Crown', icon: '🌟', value: '🌟', cost: 250, tier: 'ultra' }
     ],
     buddies: [
       { id: 'buddy-trex', name: 'T-Rex', icon: '🦖', value: '🦖', cost: 6 },
@@ -90,10 +99,35 @@
       { id: 'buddy-mermaid', name: 'Mermaid', icon: '🧜‍♀️', value: '🧜‍♀️', cost: 10 },
       { id: 'buddy-alien', name: 'Space Alien', icon: '👾', value: '👾', cost: 10 },
       { id: 'buddy-hero', name: 'Superhero', icon: '🦸', value: '🦸', cost: 12 },
-      { id: 'buddy-unicorn', name: 'Mythic Unicorn', icon: '🦄', value: '🦄', cost: 40, legendary: true },
-      { id: 'buddy-wizard', name: 'Word Wizard', icon: '🧙', value: '🧙', cost: 75, legendary: true },
-      { id: 'buddy-genie', name: 'Spelling Genie', icon: '🧞', value: '🧞', cost: 100, legendary: true },
-      { id: 'buddy-legend', name: 'Star Legend', icon: '🌠', value: '🌠', cost: 150, legendary: true }
+      { id: 'buddy-shark', name: 'Shark', icon: '🦈', value: '🦈', cost: 15 },
+      { id: 'buddy-flamingo', name: 'Flamingo', icon: '🦩', value: '🦩', cost: 18 },
+      { id: 'buddy-sloth', name: 'Chill Sloth', icon: '🦥', value: '🦥', cost: 20 },
+      { id: 'buddy-bronto', name: 'Brontosaurus', icon: '🦕', value: '🦕', cost: 25 },
+      { id: 'buddy-raccoon', name: 'Raccoon', icon: '🦝', value: '🦝', cost: 30 },
+      { id: 'buddy-unicorn', name: 'Mythic Unicorn', icon: '🦄', value: '🦄', cost: 40, tier: 'mega' },
+      { id: 'buddy-ninja', name: 'Word Ninja', icon: '🥷', value: '🥷', cost: 55, tier: 'mega' },
+      { id: 'buddy-fairy', name: 'Star Fairy', icon: '🧚', value: '🧚', cost: 65, tier: 'mega' },
+      { id: 'buddy-wizard', name: 'Word Wizard', icon: '🧙', value: '🧙', cost: 75, tier: 'mega' },
+      { id: 'buddy-whale', name: 'Blue Whale', icon: '🐋', value: '🐋', cost: 90, tier: 'mega' },
+      { id: 'buddy-genie', name: 'Spelling Genie', icon: '🧞', value: '🧞', cost: 100, tier: 'mega' },
+      { id: 'buddy-legend', name: 'Star Legend', icon: '🌠', value: '🌠', cost: 150, tier: 'mega' },
+      { id: 'buddy-phoenix', name: 'Fire Phoenix', icon: '🦅', value: '🦅', cost: 220, tier: 'ultra' },
+      { id: 'buddy-planet', name: 'Planet Buddy', icon: '🪐', value: '🪐', cost: 300, tier: 'ultra' },
+      { id: 'buddy-diamond', name: 'Diamond Buddy', icon: '💠', value: '💠', cost: 400, tier: 'ultra' }
+    ],
+    pets: [
+      { id: 'pet-none', name: 'No Pet', icon: '✨', value: '', cost: 0 },
+      { id: 'pet-chick', name: 'Baby Chick', icon: '🐣', value: '🐣', cost: 10 },
+      { id: 'pet-puppy', name: 'Tiny Puppy', icon: '🐶', value: '🐶', cost: 15 },
+      { id: 'pet-kitten', name: 'Little Kitten', icon: '🐱', value: '🐱', cost: 15 },
+      { id: 'pet-bunny', name: 'Fluffy Bunny', icon: '🐰', value: '🐰', cost: 20 },
+      { id: 'pet-bee', name: 'Spelling Bee', icon: '🐝', value: '🐝', cost: 25 },
+      { id: 'pet-frog', name: 'Lucky Frog', icon: '🐸', value: '🐸', cost: 30 },
+      { id: 'pet-butterfly', name: 'Magic Butterfly', icon: '🦋', value: '🦋', cost: 45, tier: 'mega' },
+      { id: 'pet-duck', name: 'Golden Duck', icon: '🐥', value: '🐥', cost: 70, tier: 'mega' },
+      { id: 'pet-dragon', name: 'Baby Dragon', icon: '🐉', value: '🐉', cost: 120, tier: 'mega' },
+      { id: 'pet-pegasus', name: 'Mini Unicorn', icon: '🦄', value: '🦄', cost: 200, tier: 'ultra' },
+      { id: 'pet-cyber', name: 'Cyber Pet', icon: '👾', value: '👾', cost: 300, tier: 'ultra' }
     ],
     themes: [
       { id: 'theme-default', name: 'Rainbow Sky', icon: '🌈', value: '', cost: 0 },
@@ -101,9 +135,28 @@
       { id: 'theme-candy', name: 'Candy Land', icon: '🍬', value: 'theme-candy', cost: 8 },
       { id: 'theme-jungle', name: 'Dino Jungle', icon: '🌲', value: 'theme-jungle', cost: 10 },
       { id: 'theme-space', name: 'Outer Space', icon: '🚀', value: 'theme-space', cost: 10 },
-      { id: 'theme-volcano', name: 'Lava Volcano', icon: '🌋', value: 'theme-volcano', cost: 45, legendary: true },
-      { id: 'theme-gold', name: 'Golden Palace', icon: '✨', value: 'theme-gold', cost: 80, legendary: true },
-      { id: 'theme-supernova', name: 'Supernova', icon: '🌌', value: 'theme-supernova', cost: 120, legendary: true }
+      { id: 'theme-sunset', name: 'Sunset Beach', icon: '🌅', value: 'theme-sunset', cost: 15 },
+      { id: 'theme-winter', name: 'Snowy Winter', icon: '❄️', value: 'theme-winter', cost: 20 },
+      { id: 'theme-cherry', name: 'Cherry Blossom', icon: '🌸', value: 'theme-cherry', cost: 25 },
+      { id: 'theme-volcano', name: 'Lava Volcano', icon: '🌋', value: 'theme-volcano', cost: 45, tier: 'mega' },
+      { id: 'theme-aurora', name: 'Northern Lights', icon: '🌙', value: 'theme-aurora', cost: 60, tier: 'mega' },
+      { id: 'theme-gold', name: 'Golden Palace', icon: '✨', value: 'theme-gold', cost: 80, tier: 'mega' },
+      { id: 'theme-neon', name: 'Neon Arcade', icon: '🕹️', value: 'theme-neon', cost: 100, tier: 'mega' },
+      { id: 'theme-supernova', name: 'Supernova', icon: '🌌', value: 'theme-supernova', cost: 120, tier: 'mega' },
+      { id: 'theme-crystal', name: 'Crystal Kingdom', icon: '💎', value: 'theme-crystal', cost: 220, tier: 'ultra' },
+      { id: 'theme-rainbow-galaxy', name: 'Rainbow Galaxy', icon: '🌟', value: 'theme-rainbow-galaxy', cost: 350, tier: 'ultra' }
+    ],
+    confetti: [
+      { id: 'conf-classic', name: 'Classic Confetti', icon: '🎊', value: null, cost: 0 },
+      { id: 'conf-stars', name: 'Gold Stars', icon: '⭐', value: ['⭐', '🌟', '✨'], cost: 15 },
+      { id: 'conf-balloons', name: 'Party Balloons', icon: '🎈', value: ['🎈', '🎉', '🎊'], cost: 20 },
+      { id: 'conf-hearts', name: 'Floating Hearts', icon: '💖', value: ['💖', '💜', '💙', '💛'], cost: 25 },
+      { id: 'conf-pizza', name: 'Pizza Party', icon: '🍕', value: ['🍕', '🍩', '🧁'], cost: 35 },
+      { id: 'conf-dinos', name: 'Dino Stampede', icon: '🦖', value: ['🦖', '🦕', '🌋'], cost: 50, tier: 'mega' },
+      { id: 'conf-rockets', name: 'Rocket Blast', icon: '🚀', value: ['🚀', '🪐', '⭐'], cost: 80, tier: 'mega' },
+      { id: 'conf-rainbow', name: 'Rainbow Magic', icon: '🌈', value: ['🌈', '🦄', '✨'], cost: 150, tier: 'mega' },
+      { id: 'conf-diamonds', name: 'Diamond Shower', icon: '💎', value: ['💎', '👑', '✨'], cost: 250, tier: 'ultra' },
+      { id: 'conf-champion', name: 'Champion Rain', icon: '🏆', value: ['🏆', '🥇', '👑', '🌟'], cost: 500, tier: 'ultra' }
     ]
   };
 
@@ -129,8 +182,10 @@
       totalStars: 0,
       streak: 0,
       hat: '',
+      pet: '',
       theme: '',
-      owned: ['hat-none', 'theme-default']
+      confetti: 'conf-classic',
+      owned: ['hat-none', 'pet-none', 'theme-default', 'conf-classic']
     },
     // Anonymous word-level stats only (zero PII)
     wordStats: {} // { [word]: { right: number, attempts: number } }
@@ -158,14 +213,16 @@
       totalStars: 0,
       streak: 0,
       hat: '',
+      pet: '',
       theme: '',
-      owned: ['hat-none', 'theme-default']
+      confetti: 'conf-classic',
+      owned: ['hat-none', 'pet-none', 'theme-default', 'conf-classic']
     }));
     if (typeof state.student.totalStars !== 'number' || state.student.totalStars < state.student.stars) {
       state.student.totalStars = state.student.stars || 0;
     }
     if (!Array.isArray(state.student.owned)) {
-      state.student.owned = ['hat-none', 'theme-default'];
+      state.student.owned = ['hat-none', 'pet-none', 'theme-default', 'conf-classic'];
     }
     state.wordStats = S.storageGet('word_stats', {});
 
@@ -174,6 +231,7 @@
     global.SpellAudio.setTTSEnabled(state.settings.ttsEnabled);
     document.body.classList.toggle('easy-read', Boolean(state.settings.easyRead));
     applyStudentTheme();
+    applyStudentConfetti();
   }
 
   function saveWords() {
@@ -311,11 +369,19 @@
   function applyStudentTheme() {
     document.body.classList.remove(
       'theme-space', 'theme-ocean', 'theme-candy', 'theme-jungle',
-      'theme-volcano', 'theme-gold', 'theme-supernova'
+      'theme-volcano', 'theme-gold', 'theme-supernova',
+      'theme-sunset', 'theme-winter', 'theme-cherry',
+      'theme-aurora', 'theme-neon', 'theme-crystal', 'theme-rainbow-galaxy'
     );
     if (state.student.theme) {
       document.body.classList.add(state.student.theme);
     }
+  }
+
+  function applyStudentConfetti() {
+    if (!global.SpellGames || typeof global.SpellGames.setConfettiStyle !== 'function') return;
+    const match = SHOP_ITEMS.confetti.find((c) => c.id === state.student.confetti);
+    global.SpellGames.setConfettiStyle(match ? match.value : null);
   }
 
   function renderAdventureBar() {
@@ -365,6 +431,11 @@
       hatEl.textContent = state.student.hat || '';
       hatEl.classList.toggle('hidden', !state.student.hat);
     }
+    const petEl = $('studentPet');
+    if (petEl) {
+      petEl.textContent = state.student.pet || '';
+      petEl.classList.toggle('hidden', !state.student.pet);
+    }
     $('studentNickname').textContent = state.student.nickname;
     $('studentWeekTitle').textContent = state.weekTitle || 'Weekly Spelling Words';
     $('studentWordCount').textContent = `${state.words.length} ${state.words.length === 1 ? 'word' : 'words'}`;
@@ -381,16 +452,24 @@
   function isShopItemEquipped(category, item) {
     if (category === 'hats') return (state.student.hat || '') === item.value;
     if (category === 'buddies') return state.student.avatar === item.value;
+    if (category === 'pets') return (state.student.pet || '') === item.value;
     if (category === 'themes') return (state.student.theme || '') === item.value;
+    if (category === 'confetti') return (state.student.confetti || 'conf-classic') === item.id;
     return false;
   }
 
   function equipShopItem(category, item) {
     if (category === 'hats') state.student.hat = item.value;
     if (category === 'buddies') state.student.avatar = item.value;
+    if (category === 'pets') state.student.pet = item.value;
     if (category === 'themes') {
       state.student.theme = item.value;
       applyStudentTheme();
+    }
+    if (category === 'confetti') {
+      state.student.confetti = item.id;
+      applyStudentConfetti();
+      global.SpellGames.launchConfetti();
     }
     saveStudent();
     renderStudentView();
@@ -414,12 +493,15 @@
       const equipped = isShopItemEquipped(category, item);
 
       const card = document.createElement('div');
-      card.className = 'shop-item' + (equipped ? ' equipped' : '') + (item.legendary && !equipped ? ' legendary' : '');
+      const tierClass = !equipped
+        ? (item.tier === 'ultra' ? ' ultra' : item.tier === 'mega' ? ' legendary' : '')
+        : '';
+      card.className = 'shop-item' + (equipped ? ' equipped' : '') + tierClass;
 
-      if (item.legendary) {
+      if (item.tier === 'ultra' || item.tier === 'mega') {
         const tag = document.createElement('span');
         tag.className = 'shop-tier-tag';
-        tag.textContent = '★ Mega Goal';
+        tag.textContent = item.tier === 'ultra' ? '💎 Ultra Legend' : '★ Mega Goal';
         card.appendChild(tag);
       }
 
@@ -1176,9 +1258,12 @@
       state.student.totalStars = 0;
       state.student.streak = 0;
       state.student.hat = '';
+      state.student.pet = '';
       state.student.theme = '';
-      state.student.owned = ['hat-none', 'theme-default'];
+      state.student.confetti = 'conf-classic';
+      state.student.owned = ['hat-none', 'pet-none', 'theme-default', 'conf-classic'];
       applyStudentTheme();
+      applyStudentConfetti();
       saveStats();
       saveStudent();
       renderInsights();
