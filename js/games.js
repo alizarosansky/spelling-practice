@@ -170,13 +170,37 @@
     const btnSpeak = el('button', 'speak-btn', '🔊 Hear Word');
     btnSpeak.type = 'button';
     btnSpeak.addEventListener('click', () => {
-      global.SpellAudio.speakWord(item.word, { slow: false });
+      btnSpeak.textContent = '🔊 Speaking...';
+      const ok = global.SpellAudio.speakWord(item.word, {
+        slow: false,
+        userInitiated: true,
+        onEnd: () => { btnSpeak.textContent = '🔊 Hear Word'; }
+      });
+      if (!ok) {
+        btnSpeak.textContent = '🔊 Hear Word';
+      } else {
+        setTimeout(() => {
+          if (btnSpeak.textContent === '🔊 Speaking...') btnSpeak.textContent = '🔊 Hear Word';
+        }, 2500);
+      }
     });
 
     const btnSlow = el('button', 'slow-btn', '🐢 Slow');
     btnSlow.type = 'button';
     btnSlow.addEventListener('click', () => {
-      global.SpellAudio.speakWord(item.word, { slow: true });
+      btnSlow.textContent = '🐢 Speaking...';
+      const ok = global.SpellAudio.speakWord(item.word, {
+        slow: true,
+        userInitiated: true,
+        onEnd: () => { btnSlow.textContent = '🐢 Slow'; }
+      });
+      if (!ok) {
+        btnSlow.textContent = '🐢 Slow';
+      } else {
+        setTimeout(() => {
+          if (btnSlow.textContent === '🐢 Speaking...') btnSlow.textContent = '🐢 Slow';
+        }, 3000);
+      }
     });
 
     wrap.appendChild(btnSpeak);
@@ -625,11 +649,11 @@
       const audioRow = el('div', 'audio-controls');
       const btnHear = el('button', 'speak-btn', '🔊 Hear Word');
       btnHear.type = 'button';
-      btnHear.addEventListener('click', () => global.SpellAudio.speakWord(item.word, { slow: false }));
+      btnHear.addEventListener('click', () => global.SpellAudio.speakWord(item.word, { slow: false, userInitiated: true }));
 
       const btnSlow = el('button', 'slow-btn', '🐢 Hear Slowly');
       btnSlow.type = 'button';
-      btnSlow.addEventListener('click', () => global.SpellAudio.speakWord(item.word, { slow: true }));
+      btnSlow.addEventListener('click', () => global.SpellAudio.speakWord(item.word, { slow: true, userInitiated: true }));
 
       audioRow.appendChild(btnHear);
       audioRow.appendChild(btnSlow);

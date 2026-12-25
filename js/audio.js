@@ -8,6 +8,49 @@
   let audioCtx = null;
   let soundEnabled = true;
   let ttsEnabled = true;
+  let cachedVoice = null;
+  let currentUtterance = null;
+  let pendingSpeakTimer = null;
+
+  function pickBestEnglishVoice() {
+    if (!('speechSynthesis' in global)) return null;
+    try {
+      const voices = global.speechSynthesis.getVoices() || [];
+      if (!voices.length) return null;
+
+      // Prefer local en-US voice (works reliably offline and on iOS/Chrome/Safari)
+      const localEnUS = voices.find((v) => v.localService && /^en[-_]US/i.test(v.lang));
+      if (localEnUS) return localEnUS;
+
+      const localEn = voices.find((v) => v.localService && /^en/i.test(v.lang));
+      if (localEn) return localEn;
+
+      const anyEnUS = voices.find((v) => /^en[-_]US/i.test(v.lang));
+      if (anyEnUS) return anyEnUS;
+
+      const anyEn = voices.find((v) => /^en/i.test(v.lang));
+      if (anyEn) return anyEn;
+
+      return voices[0];
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function refreshVoices() {
+    cachedVoice = pickBestEnglishVoice();
+  }
+
+  if ('speechSynthesis' in global) {
+    refreshVoices();
+    try {
+      if (typeof global.speechSynthesis.addEventListener === 'function') {
+        global.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
+      } else {
+        global.speechSynthesis.onvoiceschanged = refreshVoices;
+      }
+    } catch (_) {}
+  }
 
   function getContext() {
     if (!audioCtx) {
@@ -68,16 +111,72 @@
   }
 
   function speakWord(text, options) {
-    if (!ttsEnabled || !soundEnabled) return false;
+    const opts = options || {};
+    const userInitiated = Boolean(opts.userInitiated);
+
+    // If teacher disabled TTS, do not speak.
+    // If student explicitly clicked "Hear Word", speak even if sound effects were muted.
+    if (!ttsEnabled) return false;
+    if (!soundEnabled && !userInitiated) return false;
     if (!('speechSynthesis' in global)) return false;
 
+    const cleanText = String(text || '').trim();
+    if (!cleanText) return false;
+
     try {
-      global.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(String(text || ''));
-      utter.lang = 'en-US';
-      utter.rate = options && options.slow ? 0.62 : 0.92;
-      utter.pitch = 1.05;
-      global.speechSynthesis.speak(utter);
+      const synth = global.speechSynthesis;
+      if (pendingSpeakTimer) {
+        clearTimeout(pendingSpeakTimer);
+        pendingSpeakTimer = null;
+      }
+
+      if (!cachedVoice) {
+        cachedVoice = pickBestEnglishVoice();
+      }
+
+      const utter = new SpeechSynthesisUtterance(cleanText);
+      utter.lang = (cachedVoice && cachedVoice.lang) || 'en-US';
+      if (cachedVoice) {
+        utter.voice = cachedVoice;
+      }
+      utter.volume = 1;
+      utter.rate = opts.slow ? 0.62 : 0.9;
+      utter.pitch = 1.0;
+
+      // Keep strong reference to prevent Chrome GC bug
+      currentUtterance = utter;
+
+      utter.onstart = () => {
+        if (typeof opts.onStart === 'function') opts.onStart();
+      };
+      utter.onend = () => {
+        if (currentUtterance === utter) currentUtterance = null;
+        if (typeof opts.onEnd === 'function') opts.onEnd();
+      };
+      utter.onerror = () => {
+        if (currentUtterance === utter) currentUtterance = null;
+        if (typeof opts.onEnd === 'function') opts.onEnd();
+      };
+
+      const doSpeak = () => {
+        try {
+          if (synth.paused) synth.resume();
+          synth.speak(utter);
+        } catch (_) {
+          if (typeof opts.onEnd === 'function') opts.onEnd();
+        }
+      };
+
+      // Avoid Chrome/Safari race where cancel() kills a synchronous speak()
+      if (synth.speaking || synth.pending) {
+        synth.cancel();
+        pendingSpeakTimer = setTimeout(() => {
+          pendingSpeakTimer = null;
+          doSpeak();
+        }, 60);
+      } else {
+        doSpeak();
+      }
       return true;
     } catch (_) {
       return false;

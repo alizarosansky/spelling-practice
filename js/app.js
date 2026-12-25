@@ -848,7 +848,7 @@
         btnHear.title = `Hear "${item.word}"`;
         btnHear.setAttribute('aria-label', `Hear ${item.word}`);
         btnHear.textContent = '🔊';
-        btnHear.addEventListener('click', () => global.SpellAudio.speakWord(item.word));
+        btnHear.addEventListener('click', () => global.SpellAudio.speakWord(item.word, { userInitiated: true }));
 
         li.appendChild(left);
         li.appendChild(btnHear);
